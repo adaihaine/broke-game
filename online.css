@@ -137,12 +137,15 @@
   width: 100%;
   min-height: 0;
   background: transparent;
+  perspective: 420px;
 }
 .online-room #dice-cube {
   flex: none;
+  /* A filter on the cube would flatten its six faces into one plane. */
+  filter: none;
   transform: rotateX(var(--dice-x, 0deg)) rotateY(var(--dice-y, 0deg));
 }
-.online-room #dice-cube.rolling { animation: online-dice-turn .68s ease-in-out; }
+.online-room #dice-cube.rolling { animation: online-dice-turn var(--dice-roll-duration) cubic-bezier(.35, 0, .35, 1) both; }
 .online-room #dice-result {
   position: static;
   text-align: center;
@@ -151,8 +154,10 @@
 }
 .online-room #board > .moving-here { animation: none; }
 @keyframes online-dice-turn {
-  from { transform: rotateX(-30deg) rotateY(-35deg); }
-  to { transform: rotateX(calc(720deg + var(--dice-x))) rotateY(calc(720deg + var(--dice-y))); }
+  0% { transform: translateY(-10px) rotateX(-24deg) rotateY(-32deg); }
+  35% { transform: translateY(5px) rotateX(100deg) rotateY(138deg); }
+  72% { transform: translateY(-6px) rotateX(292deg) rotateY(284deg); }
+  100% { transform: translateY(0) rotateX(calc(360deg + var(--dice-x))) rotateY(calc(360deg + var(--dice-y))); }
 }
 @media (prefers-reduced-motion: reduce) {
   .online-room #dice-cube.rolling { animation: none; }

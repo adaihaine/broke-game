@@ -447,6 +447,11 @@ function render() {
   }
   updateClock();
 }
+const diceRollMs = 1050;
+const diceResultMs = 550;
+const rollStepMs = 270;
+const jailStepMs = 210;
+
 async function playOutcome(action) {
   playingRoll = true;
   $('actions').replaceChildren();
@@ -499,9 +504,9 @@ async function playOutcome(action) {
       const steps = Math.min(clockwise, board.length - clockwise);
       $('move-progress').textContent = '🚔 Direction la GAV';
       for (let step = 1; step <= steps; step++) {
-        window.onlineMovePawn(player, (origin + direction * step + board.length) % board.length);
+        window.onlineMovePawn(player, (origin + direction * step + board.length) % board.length, jailStepMs);
         window.onlineStepSound(step);
-        await rollPause(115);
+        await rollPause(jailStepMs);
       }
     }
   } finally {
@@ -524,23 +529,24 @@ async function playRoll({ player, origin, roll }) {
     $('actions').replaceChildren();
     $('propertytools').querySelectorAll('button').forEach(button => { button.disabled = true; });
     window.onlineMovePawn(player, origin);
+    cube.style.setProperty('--dice-roll-duration', diceRollMs + 'ms');
     cube.style.setProperty('--dice-x', x + 'deg');
     cube.style.setProperty('--dice-y', y + 'deg');
     result.textContent = state.players[player].name + ' lance le dé…';
     center.classList.add('showing-roll');
     stage.classList.remove('hidden');
     cube.classList.add('rolling');
-    if (!reducedMotion) await rollPause(680);
+    if (!reducedMotion) await rollPause(diceRollMs);
     cube.classList.remove('rolling');
     result.textContent = '🎲 Résultat · ' + roll;
-    if (!reducedMotion) await rollPause(380);
+    if (!reducedMotion) await rollPause(diceResultMs);
     center.classList.remove('showing-roll');
     stage.classList.add('hidden');
     $('move-progress').textContent = '🎲 Résultat · ' + roll;
     for (let step = 1; step <= roll; step++) {
-      window.onlineMovePawn(player, (origin + step) % board.length);
+      window.onlineMovePawn(player, (origin + step) % board.length, reducedMotion ? 0 : rollStepMs);
       if (!reducedMotion) window.onlineStepSound(step);
-      if (!reducedMotion) await rollPause(180);
+      if (!reducedMotion) await rollPause(rollStepMs);
     }
   } finally {
     center.classList.remove('showing-roll');
