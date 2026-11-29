@@ -447,6 +447,8 @@ function render() {
   }
   updateClock();
 }
+const diceRollMs = 1050;
+const diceResultMs = 550;
 const rollStepMs = 270;
 const jailStepMs = 210;
 
@@ -527,16 +529,17 @@ async function playRoll({ player, origin, roll }) {
     $('actions').replaceChildren();
     $('propertytools').querySelectorAll('button').forEach(button => { button.disabled = true; });
     window.onlineMovePawn(player, origin);
+    cube.style.setProperty('--dice-roll-duration', diceRollMs + 'ms');
     cube.style.setProperty('--dice-x', x + 'deg');
     cube.style.setProperty('--dice-y', y + 'deg');
     result.textContent = state.players[player].name + ' lance le dé…';
     center.classList.add('showing-roll');
     stage.classList.remove('hidden');
     cube.classList.add('rolling');
-    if (!reducedMotion) await rollPause(680);
+    if (!reducedMotion) await rollPause(diceRollMs);
     cube.classList.remove('rolling');
     result.textContent = '🎲 Résultat · ' + roll;
-    if (!reducedMotion) await rollPause(380);
+    if (!reducedMotion) await rollPause(diceResultMs);
     center.classList.remove('showing-roll');
     stage.classList.add('hidden');
     $('move-progress').textContent = '🎲 Résultat · ' + roll;
