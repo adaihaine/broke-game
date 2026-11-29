@@ -70,6 +70,43 @@ test('Mandatory debt liquidation resumes the turn', () => {
   const s = fresh(); s.phase = 'debt'; s.pending = { type: 'debt', actor: 0 }; s.players[0].cash = -30; s.properties[1].owner = 0;
   const next = act(s, 'sell', { cell: 1 }); assert.equal(next.players[0].cash, 70); assert.equal(next.phase, 'end');
 });
+test('Forced debt sales exclude improvements and repeat until solvent', () => {
+  const s = at(22);
+  s.players[0].cash = 35;
+  s.properties[1] = { owner: 0, level: 3 };
+  let next = act(s, 'roll');
+  assert.equal(next.phase, 'debt');
+  next = act(next, 'sell', { cell: 1 });
+  assert.equal(next.players[0].cash, 35);
+  assert.equal(next.phase, 'end');
+});
+test('Bankruptcy skips the player without adding their assets to the jackpot', () => {
+  const expandedRoom = { ...room, players: { ...room.players, third: { name: 'Troisième' } } };
+  const s = createGame(expandedRoom);
+  s.players[0].pos = 22;
+  s.players[0].cash = -400;
+  s.properties[1].owner = 0;
+  const next = act(s, 'roll');
+  assert.equal(next.players[0].bankrupt, true);
+  assert.equal(next.players[0].cash, -500);
+  assert.equal(next.properties[1].owner, 0);
+  assert.equal(next.loot, 100);
+  assert.equal(next.current, 1);
+});
+test('A six still grants a replay when bail is paid on landing', () => {
+  let s = act(at(10), 'roll', {}, .99);
+  assert.equal(s.phase, 'jail-choice');
+  s = act(s, 'bail');
+  s = act(s, 'next');
+  assert.equal(s.current, 0);
+  assert.equal(s.phase, 'roll');
+});
+test('Unaffordable property and declined casino give automatic endings', () => {
+  const s = fresh();
+  s.players[0].cash = 25;
+  assert.equal(act(s, 'roll').autoEnd, true);
+  assert.equal(act(act(at(30), 'roll'), 'pass').autoEnd, true);
+});
 test('Casino validates stake, persists random result, checks victory', () => {
   const s = fresh(); s.phase = 'casino'; s.pending = { type: 'casino', actor: 0 };
   assert.throws(() => act(s, 'bet', { color: 'green', stake: -1 }));
@@ -88,7 +125,7 @@ test('All wheel outcomes complete or produce a recoverable choice', () => {
 test('Cash robbery success and failure', () => {
   const s = at(24, 'rob'); s.pending = { type: 'rob', actor: 0 };
   const success = act(s, 'rob-cash', { target: 1 }); assert.equal(success.players[0].cash, 1900); assert.equal(success.players[1].cash, 1100);
-  const fail = act(s, 'rob-cash', { target: 1 }, .99); assert.equal(fail.players[0].jail, 2); assert.equal(fail.players[1].cash, 1650);
+  const fail = act(s, 'rob-cash', { target: 1 }, .99); assert.equal(fail.players[0].jail, 1); assert.equal(fail.players[1].cash, 1650);
 });
 test('Failed property robbery restores both penalty choices after reload', () => {
   let s = at(24, 'rob'); s.pending = { type: 'rob', actor: 0 };
@@ -106,6 +143,15 @@ test('Only seller can accept, only buyer can answer a counteroffer', () => {
   s = act(s, 'counter', { price: 400 }); assert.equal(actor(s), 0);
   s = normalizeGame(s, room); s = act(s, 'accept');
   assert.equal(s.properties[5].owner, 0); assert.equal(s.players[0].cash, 1100); assert.equal(s.players[1].cash, 1900);
+});
+test('A counteroffer beyond the available cash ends the deal without a transfer', () => {
+  let s = act(deal(), 'offer', { cell: 5, price: 300 });
+  s = act(s, 'counter', { price: 2000 });
+  s = act(s, 'accept');
+  assert.equal(s.properties[5].owner, 1);
+  assert.equal(s.players[0].cash, 1500);
+  assert.equal(s.phase, 'end');
+  assert.equal(s.autoEnd, true);
 });
 test('Exchange response belongs to the owner on their own phone', () => {
   let s = act(deal(), 'exchange', { cell: 1 }); assert.equal(actor(s), 1);
@@ -142,7 +188,7 @@ test('Random tape gives deterministic transaction retries', () => {
   const s = at(12);
   const a = { type: 'roll', id: 'retry' };
   const random = () => { let i = 0; return () => [0, .8][i++]; };
-  assert.deepEqual(reduceGame(s, 'aGuest', a, random()), reduceGame(s, 'aGuest', a, random()));
+  assert.deepEqual(reduceGame(s, 'aGuest', a, random(), 2000), reduceGame(s, 'aGuest', a, random(), 2000));
 });
 test('Complete automated games with 2–4 phones never strand a decision', () => {
   let seed = 3721;

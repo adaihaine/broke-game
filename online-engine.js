@@ -7,12 +7,12 @@ const owned = (s, player) => s.properties.map((p, i) => p.owner === player ? i :
 export const upgradeCost = i => round10(board[i].price * .5);
 export const saleValue = (s, i) => round10(board[i].price * .7) + s.properties[i].level * round10(upgradeCost(i) * .7);
 export const complete = (s, i) => s.properties[i].owner >= 0 && board.every((c, j) => c.type !== board[i].type || s.properties[j].owner === s.properties[i].owner);
-export const rent = (s, i) => round10(board[i].price * (complete(s, i) ? .3 : .12) * (1 + s.properties[i].level));
+export const rent = (s, i, level = s.properties[i].level) => round10(board[i].price * (complete(s, i) ? .3 : .12) * (1 + level));
 export const wealth = (s, player) => s.players[player].cash + owned(s, player).reduce((total, i) => total + board[i].price + s.properties[i].level * upgradeCost(i), 0);
 export const actor = s => s.pending?.actor ?? s.current;
 const record = (s, text) => { s.message = text; s.logs = [text, ...(s.logs || [])].slice(0, 30); };
 const decision = (s, type, details = {}) => {
-  s.phase = type;
+  s.phase = type; s.autoEnd = false;
   s.pending = { type, actor: s.current, ...details };
 };
 const end = (s, winner, reason) => {
@@ -33,15 +33,21 @@ function eliminate(s, i) {
   owned(s, i).forEach(j => { s.properties[j] = { owner: -1, level: 0 }; });
   record(s, p.name + ' quitte la partie. Ses propriétés sont libérées.');
 }
-function finish(s) {
-  s.pending = null; s.phase = 'end';
-  if (s.players[s.current].cash <= -500) eliminate(s, s.current);
-  if (victory(s)) return;
-  if (s.players[s.current].bankrupt) { advance(s); return; }
-  if (s.players[s.current].cash < 0 && owned(s, s.current).length) decision(s, 'debt');
+function finish(s, automatic = false) {
+  s.pending = null; s.phase = 'end'; s.autoEnd = automatic;
+  victory(s);
+}
+function settleDebt(s) {
+  const p = s.players[s.current];
+  if (p.cash <= -500) {
+    p.bankrupt = true;
+    record(s, p.name + ' fait faillite (seuil : -500 €).');
+    advance(s);
+  } else if (p.cash < 0 && owned(s, s.current).length) decision(s, 'debt');
+  else finish(s);
 }
 function advance(s) {
-  s.pending = null;
+  s.pending = null; s.autoEnd = false;
   if (victory(s)) return;
   if (s.extraTurn && !s.players[s.current].bankrupt && !s.players[s.current].jail) {
     s.extraTurn = false; s.phase = 'roll'; record(s, '🎲 Six ! Tu rejoues.'); return;
@@ -59,7 +65,9 @@ function charge(s, amount, to = -1) {
   else s.loot += amount;
 }
 function jail(s, turns) {
-  s.players[s.current].pos = 16; s.players[s.current].jail = turns; s.extraTurn = false;
+  const p = s.players[s.current];
+  s.lastAction.jailMove = { player: s.current, origin: p.pos };
+  p.pos = 16; p.jail = turns; s.extraTurn = false;
 }
 const others = s => s.properties.map((p, i) => p.owner >= 0 && p.owner !== s.current ? i : -1).filter(i => i >= 0 && !s.players[s.properties[i].owner].bankrupt);
 const eligibleRobbery = s => others(s).filter(i => !complete(s, i));
@@ -71,25 +79,29 @@ function land(s, random) {
     if (property.owner >= 0 && property.owner !== s.current) {
       const cost = rent(s, i); charge(s, cost, property.owner);
       record(s, p.name + ' paie ' + cost + ' € de loyer à ' + s.players[property.owner].name + '.');
+      settleDebt(s); return;
     }
-    finish(s); return;
+    if (property.owner === -1) record(s, 'Fonds insuffisants : tour terminé automatiquement.');
+    finish(s, property.owner === -1); return;
   }
   switch (cell.type) {
     case 'loot': p.cash += s.loot; record(s, '💰 Butin récupéré : ' + s.loot + ' €.'); s.loot = 0; break;
     case 'bonus': p.cash += 150; break;
-    case 'tax': charge(s, 100); record(s, 'Taxe : 100 € versés au Butin.'); break;
+    case 'tax': charge(s, 100); record(s, 'Taxe : 100 € versés au Butin.'); settleDebt(s); return;
     case 'chance': {
       const amount = [-150, -100, 100, 150, 200][draw(random, 5)];
       if (amount < 0) charge(s, -amount); else p.cash += amount;
-      record(s, '🍀 Chance : ' + amount + ' €.'); break;
+      record(s, '🍀 Chance : ' + amount + ' €.');
+      if (amount < 0) settleDebt(s); else finish(s);
+      return;
     }
     case 'jail':
-      p.jail = 3; s.extraTurn = false;
+      p.jail = 3;
       decision(s, 'jail-choice', { bail: 300, resume: 'end' }); return;
     case 'wheel': decision(s, 'wheel'); return;
-    case 'casino': if (p.cash > 0) { decision(s, 'casino'); return; } break;
+    case 'casino': if (p.cash > 0) decision(s, 'casino'); else finish(s, true); return;
     case 'rob': decision(s, 'rob'); return;
-    case 'deal': if (others(s).length) { decision(s, 'deal'); return; } break;
+    case 'deal': if (others(s).length) decision(s, 'deal'); else finish(s, true); return;
   }
   finish(s);
 }
@@ -137,8 +149,8 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
     eliminate(s, player);
     if (!victory(s)) {
       if (player === s.current) { s.extraTurn = false; advance(s); }
-      else if (s.pending && (actor(s) === player || s.pending.seller === player || s.pending.buyer === player || s.pending.opponents?.includes(player))) {
-        record(s, 'Négociation annulée après un abandon.'); finish(s);
+      else if (s.pending && (actor(s) === player || s.pending.seller === player || s.pending.buyer === player || s.pending.victim === player || s.pending.opponents?.includes(player))) {
+        record(s, 'Décision annulée après un abandon.'); finish(s, true);
       }
     }
     s.lastActionId = action.id; return s;
@@ -170,7 +182,7 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
     p.cash -= board[i].price; s.properties[i].owner = s.current;
     record(s, p.name + ' achète ' + board[i].name + '.'); finish(s);
   } else if (action.type === 'pass') {
-    at('purchase', 'casino', 'deal', 'rob', 'wheel'); finish(s);
+    at('purchase', 'casino', 'deal', 'rob'); finish(s, ['casino', 'deal'].includes(s.phase));
   } else if (action.type === 'next') {
     at('end'); advance(s);
   } else if (action.type === 'bail' || action.type === 'stay') {
@@ -184,11 +196,13 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
     else { s.pending = null; s.phase = 'roll'; }
   } else if (action.type === 'sell' || action.type === 'upgrade') {
     at('roll', 'end', 'debt');
+    require(!s.autoEnd, 'Le tour se termine automatiquement.');
     require(cell?.price && property?.owner === player, 'Cette propriété ne t’appartient pas.');
     if (action.type === 'sell') {
-      p.cash += saleValue(s, propertyIndex); property.owner = -1; property.level = 0;
+      p.cash += s.phase === 'debt' ? round10(cell.price * .7) : saleValue(s, propertyIndex); property.owner = -1; property.level = 0;
       record(s, p.name + ' vend ' + cell.name + '.');
-      if (s.phase === 'debt') finish(s);
+      if (s.phase === 'debt') settleDebt(s);
+      else victory(s);
     } else {
       require(s.phase !== 'debt' && complete(s, propertyIndex) && property.level < 3 && p.cash >= upgradeCost(propertyIndex), 'Amélioration impossible.');
       p.cash -= upgradeCost(propertyIndex); property.level++;
@@ -197,19 +211,22 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
   } else if (action.type === 'wheel') {
     at('wheel');
     const prize = draw(random, 6);
+    s.lastAction.prize = prize;
     if (prize === 1) {
       const destinations = board.filter(c => c.i !== p.pos && c.type !== 'wheel');
       p.pos = destinations[draw(random, destinations.length)].i; land(s, random);
     } else if (prize === 2) {
       const amount = [-150, -100, 100, 150, 200][draw(random, 5)];
       if (amount < 0) charge(s, -amount); else p.cash += amount;
-      record(s, '🎡 Chance : ' + amount + ' €.'); finish(s);
+      record(s, '🎡 Chance : ' + amount + ' €.');
+      if (amount < 0) settleDebt(s); else finish(s);
     } else if (prize === 3) {
       jail(s, 2); record(s, '🎡 Deux tours en GAV.'); finish(s);
     } else {
       const amount = [50, 0, 0, 0, 100, -50][prize];
       if (amount < 0) charge(s, -amount); else p.cash += amount;
-      record(s, '🎡 Roue : ' + amount + ' €.'); finish(s);
+      record(s, '🎡 Roue : ' + amount + ' €.');
+      if (amount < 0) settleDebt(s); else finish(s);
     }
   } else if (action.type === 'bet') {
     at('casino');
@@ -218,7 +235,9 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
     const n = draw(random, 37), red = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
     const color = n === 0 ? 'green' : red.includes(n) ? 'red' : 'black';
     const delta = color === action.color ? action.stake * (color === 'green' ? 35 : 1) : -action.stake;
-    p.cash += delta; record(s, '🎰 Tirage ' + n + ' (' + color + ') : ' + delta + ' €.'); finish(s);
+    s.lastAction.result = { number: n, color };
+    p.cash += delta; record(s, '🎰 Tirage ' + n + ' (' + ({ red: 'rouge', black: 'noir', green: 'vert' }[color]) + ') : ' + delta + ' €.');
+    finish(s, true);
   } else if (action.type === 'rob-cash' || action.type === 'rob-property') {
     at('rob'); const victim = action.type === 'rob-cash' ? Number(action.target) : property?.owner;
     require(Number.isInteger(victim) && victim >= 0 && victim < s.players.length && victim !== player && !s.players[victim].bankrupt, 'Victime invalide.');
@@ -231,7 +250,8 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
       } else { property.owner = player; record(s, '🥷 ' + cell.name + ' volé !'); }
       finish(s);
     } else {
-      jail(s, 2); record(s, '🥷 Braquage raté. Deux tours en GAV.');
+      const turns = action.type === 'rob-property' ? 2 : 1;
+      jail(s, turns); record(s, '🥷 Braquage raté. GAV : ' + turns + ' tour(s).');
       if (action.type === 'rob-property') decision(s, 'rob-penalty', { victim, remaining: 2 });
       else {
         const due = Math.max(100, round10(Math.max(0, p.cash) * .1));
@@ -249,7 +269,7 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
   } else if (action.type === 'offer') {
     at('deal');
     require(property?.owner >= 0 && property.owner !== player && cell.price && !s.players[property.owner].bankrupt, 'Propriété indisponible.');
-    require(Number.isInteger(action.price) && action.price >= round10(cell.price * 1.1) && action.price <= p.cash, 'Offre invalide ou liquidités insuffisantes.');
+    require(Number.isInteger(action.price) && action.price >= round10(cell.price * 1.1), 'Offre invalide.');
     decision(s, 'offer-response', { actor: property.owner, cell: propertyIndex, buyer: player, seller: property.owner, price: action.price, counter: false });
     record(s, p.name + ' propose ' + action.price + ' € pour ' + cell.name + '.');
   } else if (action.type === 'counter') {
@@ -262,15 +282,18 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
     at('offer-response');
     if (action.type === 'accept') {
       const offer = pending, prop = s.properties[offer.cell];
-      require(prop.owner === offer.seller && s.players[offer.buyer].cash >= offer.price, 'Transaction impossible.');
+      if (prop.owner !== offer.seller || s.players[offer.buyer].cash < offer.price) {
+        record(s, 'Rachat impossible : propriété indisponible ou liquidités insuffisantes.');
+        finish(s, true); s.lastActionId = action.id || null; return s;
+      }
       s.players[offer.buyer].cash -= offer.price; s.players[offer.seller].cash += offer.price;
       prop.owner = offer.buyer; prop.level = 0; record(s, '🤝 Rachat conclu.');
     } else record(s, 'Offre refusée.');
-    finish(s);
+    finish(s, true);
   } else if (action.type === 'exchange') {
     at('deal'); require(property?.owner === player && cell.price, 'Propriété à échanger invalide.');
-    const opponents = s.players.map((p, i) => !p.bankrupt && i !== player ? i : -1).filter(i => i >= 0 && owned(s, i).length);
-    require(opponents.length, 'Aucune propriété adverse disponible.');
+    const opponents = s.players.map((p, i) => !p.bankrupt && i !== player ? i : -1).filter(i => i >= 0);
+    require(others(s).length, 'Aucune propriété adverse disponible.');
     decision(s, 'exchange-response', { cell: propertyIndex, opponents, index: 0, offers: [], actor: opponents[0] });
   } else if (action.type === 'exchange-answer') {
     at('exchange-response');
@@ -282,7 +305,7 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
     if (pending.index < pending.opponents.length) pending.actor = pending.opponents[pending.index];
     else if (pending.offers.length) {
       pending.type = 'exchange-pick'; pending.actor = s.current; s.phase = 'exchange-pick';
-    } else { record(s, 'Aucune proposition d’échange.'); finish(s); }
+    } else { record(s, 'Aucune proposition d’échange.'); finish(s, true); }
   } else if (action.type === 'exchange-pick') {
     at('exchange-pick');
     if (action.cell !== null) {
@@ -291,7 +314,7 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
       s.properties[pending.cell].owner = offer.player; property.owner = s.current;
       p.cash += 100; s.players[offer.player].cash += 100; record(s, '🤝 Échange conclu. Bonus de 100 € chacun.');
     } else record(s, 'Échange refusé.');
-    finish(s);
+    finish(s, true);
   } else throw Error('Action inconnue.');
   s.lastActionId = action.id || null;
   return s;

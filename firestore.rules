@@ -105,7 +105,7 @@ service cloud.firestore {
        && request.resource.data.status == 'playing'
        && oldP().size() >= 2 && oldP().size() <= 4
        && allReady()
-       && request.resource.data.goal in [2000,3000]
+       && request.resource.data.goal in [2000,3000,5000,7000,10000]
        && request.resource.data.duration in [0,10,15,20,30]
        && request.resource.data.startedAt == request.time
      ) || (

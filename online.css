@@ -159,7 +159,6 @@
 }
 .online-room #online-banner { position: static !important; overflow-wrap: anywhere; }
 
-.online-room .modalwrap { background: #10131b; }
 .online-room .modal {
   max-height: 85dvh;
   overflow-wrap: anywhere;
@@ -170,22 +169,30 @@
 .online-room .modal #modalactions {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr));
 }
-.online-property-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
-  gap: 8px;
+/* Keep the solo property hierarchy legible on the narrower shared board. */
+.online-room #board > .cell.owned-clickable {
+  justify-content: flex-start;
+  gap: 0;
+  padding-top: 2px;
 }
-.online-room .online-property-tile {
-  min-height: 100px;
-  gap: 4px;
-  padding: 8px;
-  border-radius: 8px;
+.online-room #board > .cell.owned-clickable > .name {
+  overflow-wrap: normal;
+  word-break: normal;
+  font-size: clamp(6px, 1.65cqw, 13px);
 }
-.online-room .online-property-tile > .name {
-  max-height: none;
-  flex: none;
-  font-size: 14px;
-  line-height: 1.2;
+.online-room #board > .cell .price { color: #ffe37b; }
+.online-room #board > .cell .cost { color: #e2e8f6; }
+.online-room .cell .token.current-moving {
+  border: 1px solid #fff;
+  box-shadow: 0 0 5px 1px currentColor;
 }
-.online-room .online-property-tile > .price,
-.online-room .online-property-tile > .cost { font-size: 13px; }
+@media (max-width: 480px) {
+  .online-room #board { grid-template-rows: repeat(9, minmax(48px, 1fr)); min-height: 474px; }
+}
+.online-room .wheel-popup #modalactions button { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .online-room .wheel-disc { transition: none; }
+  .online-room .victory-title,
+  .online-room .token.current-moving,
+  .online-room .ownership-flash { animation: none; }
+}
