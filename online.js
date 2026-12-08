@@ -449,8 +449,8 @@ function render() {
 }
 const diceRollMs = 1050;
 const diceResultMs = 550;
-const rollStepMs = 270;
-const jailStepMs = 210;
+const rollStepMs = 400;
+const jailStepMs = 115;
 
 async function playOutcome(action) {
   playingRoll = true;

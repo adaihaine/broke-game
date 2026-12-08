@@ -44,7 +44,7 @@
 .online-room .cell.special > .name::first-line { font-size: inherit; }
 .online-room .cell .loot-amount { font-size: clamp(7px, 2cqw, 18px); }
 .online-room .tokens { bottom: 1px; left: 1px; gap: 1px; }
-.online-room .token { width: clamp(6px, 1.6cqw, 13px); height: clamp(6px, 1.6cqw, 13px); flex-shrink: 0; }
+.online-room .token { flex-shrink: 0; }
 .online-room .center {
   min-height: 0;
   min-width: 0;
@@ -122,10 +122,6 @@
 .online-room .cell-markers .owner,
 .online-room .cell-markers .tokens { position: static; }
 .online-room .cell-markers .owner { font-size: clamp(5px, 1.45cqw, 11px); line-height: 1; }
-.online-room .cell-markers .token {
-  width: clamp(4px, 1.25cqw, 11px);
-  height: clamp(4px, 1.25cqw, 11px);
-}
 .online-room .center { overflow: auto; }
 .online-room #turnname { overflow-wrap: anywhere; }
 .online-room .center.showing-roll > :not(#dice-stage) { display: none; }
@@ -187,10 +183,6 @@
 }
 .online-room #board > .cell .price { color: #ffe37b; }
 .online-room #board > .cell .cost { color: #e2e8f6; }
-.online-room .cell .token.current-moving {
-  border: 1px solid #fff;
-  box-shadow: 0 0 5px 1px currentColor;
-}
 @media (max-width: 480px) {
   .online-room #board { grid-template-rows: repeat(9, minmax(48px, 1fr)); min-height: 474px; }
 }
