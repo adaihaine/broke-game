@@ -75,3 +75,20 @@
 #board .cell.special .event-tax-art .game-symbol{width:100%;height:100%;font-size:inherit}
 #board .cell.special .event-tax-art b{font-size:.7em}
 @media(max-width:350px){#modal #modalactions>.property-choice[data-family]{padding-left:12px!important;padding-right:12px!important;height:90px!important;min-height:90px!important}}
+
+/* BROKE casino: color-coded felt chips, compact mobile layout, animated reveal. */
+#modal.event-modal[data-event-theme="casino"] #modalactions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+#modal.event-modal[data-event-theme="casino"] #modalactions>button.casino-bet{grid-column:auto!important;grid-row:1;min-width:0!important;width:100%!important;min-height:64px!important;padding:10px 3px!important;border-radius:14px!important;color:#fff!important;font-size:clamp(12px,3.8vw,16px)!important;box-shadow:inset 0 0 0 3px #ffffff20,0 4px 0 #080e1b!important;animation:none!important}
+#modal.event-modal[data-event-theme="casino"] #modalactions>.casino-bet.red{background:linear-gradient(145deg,#b84255,#702337)!important;border:1px solid #ff8390!important;grid-column:1!important}
+#modal.event-modal[data-event-theme="casino"] #modalactions>.casino-bet.black{background:linear-gradient(145deg,#39465b,#101725)!important;border:1px solid #8494ac!important;grid-column:2!important}
+#modal.event-modal[data-event-theme="casino"] #modalactions>.casino-bet.green{background:linear-gradient(145deg,#288760,#12523d)!important;border:1px solid #80e2ad!important;grid-column:3!important}
+#modal.event-modal[data-event-theme="casino"] #modalactions>button:not(.casino-bet){grid-column:1/-1!important;background:#24354d!important;color:#e4edf9!important;border:1px solid #526985!important;box-shadow:none!important;animation:none!important}
+#modal.event-modal[data-event-theme="casino"] .casino-label{padding:10px 12px;border:1px solid #526985;border-radius:12px;background:#101a2b}
+#modal.event-modal[data-event-theme="casino"] .hint{font-size:12px!important;color:#b9c9de!important}
+#board .casino-draw{background:radial-gradient(ellipse at 50% 40%,#29415f,#101a2b 75%)!important;border:1px solid #e8c66c;box-shadow:inset 0 0 28px #0008;gap:8px!important}
+#board .casino-draw-title{color:#ffda61;font-style:italic;letter-spacing:.04em}
+#board .casino-draw-window{width:min(190px,65%)!important;height:auto!important;aspect-ratio:1.35;border:2px solid #e8c66c!important;border-radius:18px!important;background:radial-gradient(ellipse,#344a66,#111b2c)!important;box-shadow:inset 0 0 25px #0009,0 0 18px #ffda6133!important}
+#board .casino-draw-symbol{font-size:clamp(38px,15vw,86px)!important}
+#board .casino-draw-done .casino-draw-window{box-shadow:0 0 28px #ffda6188,inset 0 0 18px #0008!important}
+#board .casino-result-number{color:#ffda61;font-weight:800;text-align:center}
+@media(prefers-reduced-motion:reduce){#board .casino-draw-pulse{animation:none!important}}
