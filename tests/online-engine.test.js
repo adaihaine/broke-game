@@ -235,7 +235,7 @@ test('Complete automated games with 2–4 phones never strand a decision', () =>
 
 
 test('Turbo activates on landing, boosts movement, and expires at Start', () => {
-  let s = act(at(11), 'roll');
+  let s = act(at(10), 'roll');
   assert.equal(s.players[0].turbo, true);
   s.phase = 'roll'; s.pending = null; s.players[0].pos = 29;
   s = act(s, 'roll');
@@ -283,7 +283,7 @@ test('Catalogne doubles positive Chance and wheel prizes, not losses',()=>{
   s.phase='wheel';s.pending={type:'wheel',actor:0};assert.equal(act(s,'wheel').players[0].cash,1600);
 });
 test('Paris adds 100 to both Start rewards; Swiss offers deposit on crossing and resumes landing',()=>{
-  let s=ownFamily(at(31),[5,6,7,11,19]);let n=act(s,'roll',{},.2);assert.equal(n.players[0].cash,1800);assert.equal(n.players[0].pos,1);assert.equal(n.pending.kind,'third-pillar');
+  let s=ownFamily(at(31),[5,6,7,12,19]);let n=act(s,'roll',{},.2);assert.equal(n.players[0].cash,1800);assert.equal(n.players[0].pos,1);assert.equal(n.pending.kind,'third-pillar');
   n=act(n,'pillar-deposit',{amount:200});assert.equal(n.phase,'purchase');assert.equal(n.players[0].cash,1600);assert.equal(n.players[0].thirdPillar.remaining,3);
   assert.equal(act(s,'roll').players[0].cash,2000);
   n=act(act(s,'roll',{},.2),'pass');assert.equal(n.phase,'purchase');

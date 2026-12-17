@@ -41,3 +41,23 @@ test('Old room timestamps are rejected and local room cache is generation-specif
  assert.deepEqual(removed,['brokeSalon']);assert.notEqual(ROOM_STORAGE_KEY,'brokeSalon');
  for(const f of ['salon.html','salon-v2.html','online.js'])assert.match(read(f),/currentRoom\(/);
 });
+
+test('Jet d’eau and Turbo are swapped in both layouts with their original rules',()=>{
+ for (const f of ['index.html','online-game.html']) assert.match(read(f),/\['Turbo','turbo'\],\['Jet d’eau','ch',425\]/);
+ assert.equal(board[11].type,'turbo');assert.equal(board[12].name,'Jet d’eau');assert.equal(board[12].price,340);
+ let s=createGame(room);s.players[0].pos=10;
+ let n=reduceGame(s,'a',{type:'roll',id:'turbo'},()=>0);
+ assert.equal(n.players[0].turbo,true);assert.equal(n.phase,'end');
+ s.players[0].pos=11;
+ n=reduceGame(s,'a',{type:'roll',id:'jet'},()=>0);
+ assert.equal(n.pending.cell,12);assert.equal(n.phase,'purchase');
+ n=reduceGame(n,'a',{type:'buy',id:'jet-buy'});assert.equal(n.properties[12].owner,0);assert.equal(n.players[0].cash,1160);
+});
+test('Layout 2 rooms migrate Jet d’eau ownership, level, pawns and pending offers exactly once',()=>{
+ const s=createGame(room);s.boardLayout=2;s.properties[11]={owner:1,level:2};s.players[1].pos=11;s.players[0].pos=12;
+ s.pending={type:'exchange-pick',cell:11,offers:[{cell:11}]};s.animation={id:'old'};
+ const n=normalizeGame(s,room);
+ assert.equal(n.boardLayout,3);assert.deepEqual(n.properties[12],{owner:1,level:2});assert.equal(n.properties[11].owner,-1);
+ assert.equal(n.players[1].pos,12);assert.equal(n.players[0].pos,11);assert.equal(n.pending.cell,12);assert.equal(n.pending.offers[0].cell,12);
+ assert.equal(n.animation,null);assert.deepEqual(normalizeGame(n,room),n);
+});
