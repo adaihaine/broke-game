@@ -1,4 +1,4 @@
-import { board, rentRate } from './online-board.js?v=20261217-1';
+import { board, rentRate } from './online-board.js?v=20261217-2';
 
 export const round10 = n => Math.round(n / 10) * 10;
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -29,7 +29,7 @@ function victory(s) {
 function eliminate(s, i) {
   const p = s.players[i];
   s.loot += Math.max(0, p.cash);
-  p.cash = 0; p.bankrupt = true; p.jail = 0;
+  p.cash = 0; p.bankrupt = true; p.jail = 0; p.thirdPillar=null;
   owned(s, i).forEach(j => { s.properties[j] = { owner: -1, level: 0 }; });
   record(s, p.name + ' quitte la partie. Ses propriétés sont libérées.');
 }
@@ -71,7 +71,9 @@ function jail(s, turns) {
 }
 const others = s => s.properties.map((p, i) => p.owner >= 0 && p.owner !== s.current ? i : -1).filter(i => i >= 0 && !s.players[s.properties[i].owner].bankrupt);
 const eligibleRobbery = s => others(s).filter(i => !complete(s, i));
-function land(s, random) {
+function swissComplete(s, player) { const ids=board.filter(c=>c.type==='ch').map(c=>c.i); return ids.length===2 && ids.every(i=>s.properties[i].owner===player); }
+function advanceThirdPillar(s, p) { if(!p.thirdPillar)return; if(--p.thirdPillar.remaining===0){const amount=p.thirdPillar.amount*2;p.thirdPillar=null;p.cash+=amount;record(s, '🇨🇭 '+p.name+' récupère '+amount+' € de son troisième pilier !');} }
+function land(s, random, exactStart=false) {
   const p = s.players[s.current], i = p.pos, cell = board[i], property = s.properties[i];
   record(s, p.name + ' arrive sur ' + cell.name + '.');
   if (cell.price) {
@@ -85,6 +87,7 @@ function land(s, random) {
     finish(s, property.owner === -1); return;
   }
   switch (cell.type) {
+    case 'start': if(exactStart && swissComplete(s,s.current) && !p.thirdPillar && p.cash>0){decision(s,'deal',{kind:'third-pillar'});return;} break;
     case 'loot': p.cash += s.loot; record(s, '💰 Butin récupéré : ' + s.loot + ' €.'); s.loot = 0; break;
     case 'bonus': p.cash += 150; break;
     case 'tax': charge(s, 100); record(s, 'Taxe : 100 € versés au Butin.'); settleDebt(s); return;
@@ -114,7 +117,7 @@ export function createGame(room, now = Date.now()) {
   const playerIds = Object.keys(room.players).sort();
   require(playerIds.length >= 2 && playerIds.length <= 4, 'Il faut 2 à 4 joueurs.');
   return {
-    version: 2, playerIds, players: playerIds.map(id => ({ name: room.players[id].name, cash: 1500, pos: 0, jail: 0, bankrupt: false })),
+    version: 2, playerIds, players: playerIds.map(id => ({ name: room.players[id].name, cash: 1500, pos: 0, jail: 0, bankrupt: false, thirdPillar: null })),
     properties: board.map(() => ({ owner: -1, level: 0 })), current: 0, phase: 'roll',
     roll: 0, loot: 0, extraTurn: false, goal: room.goal || 3000,
     deadline: room.duration ? now + room.duration * 60000 : 0, gameOver: false,
@@ -172,17 +175,21 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
     const origin = p.pos;
     for (let step = 1; step <= s.roll; step++) {
       p.pos = (p.pos + 1) % board.length;
-      if (p.pos === 0) p.cash += step === s.roll ? 400 : 200;
+      if (p.pos === 0) { p.cash += step === s.roll ? 400 : 200; advanceThirdPillar(s,p); }
     }
     s.animation = { id: action.id, player: s.current, origin, destination: p.pos, roll: s.roll, at: now };
-    land(s, random);
+    land(s, random, true);
+  } else if (action.type === 'pillar-deposit') {
+    at('deal'); require(pending?.kind==='third-pillar' && p.pos===0 && swissComplete(s,player) && !p.thirdPillar, 'Troisième pilier indisponible.');
+    const amount=action.amount; require(Number.isSafeInteger(amount) && amount>0 && amount<=p.cash, 'Montant invalide.');
+    p.cash-=amount; p.thirdPillar={amount,remaining:3}; record(s,p.name+' dépose '+amount+' € dans son troisième pilier.'); finish(s);
   } else if (action.type === 'buy') {
     at('purchase'); const i = pending.cell;
     require(s.properties[i].owner === -1 && p.cash >= board[i].price, 'Achat impossible.');
     p.cash -= board[i].price; s.properties[i].owner = s.current;
     record(s, p.name + ' achète ' + board[i].name + '.'); finish(s);
   } else if (action.type === 'pass') {
-    at('purchase', 'casino', 'deal', 'rob'); finish(s, ['casino', 'deal'].includes(s.phase));
+    at('purchase', 'casino', 'deal', 'rob'); finish(s, pending?.kind!=='third-pillar' && ['casino', 'deal'].includes(s.phase));
   } else if (action.type === 'next') {
     at('end'); advance(s);
   } else if (action.type === 'bail' || action.type === 'stay') {
@@ -267,7 +274,7 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
     pending.remaining--;
     if (!pending.remaining || !owned(s, player).length) finish(s);
   } else if (action.type === 'offer') {
-    at('deal');
+    at('deal'); require(pending?.kind!=='third-pillar','Décision indisponible.');
     require(property?.owner >= 0 && property.owner !== player && cell.price && !s.players[property.owner].bankrupt, 'Propriété indisponible.');
     require(Number.isInteger(action.price) && action.price >= round10(cell.price * 1.1), 'Offre invalide.');
     decision(s, 'offer-response', { actor: property.owner, cell: propertyIndex, buyer: player, seller: property.owner, price: action.price, counter: false });
@@ -291,7 +298,7 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
     } else record(s, 'Offre refusée.');
     finish(s, true);
   } else if (action.type === 'exchange') {
-    at('deal'); require(property?.owner === player && cell.price, 'Propriété à échanger invalide.');
+    at('deal'); require(pending?.kind!=='third-pillar','Décision indisponible.'); require(property?.owner === player && cell.price, 'Propriété à échanger invalide.');
     const opponents = s.players.map((p, i) => !p.bankrupt && i !== player ? i : -1).filter(i => i >= 0);
     require(others(s).length, 'Aucune propriété adverse disponible.');
     decision(s, 'exchange-response', { cell: propertyIndex, opponents, index: 0, offers: [], actor: opponents[0] });
