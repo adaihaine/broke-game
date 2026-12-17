@@ -1,4 +1,4 @@
-import { board } from './online-board.js';
+import { board, rentRate } from './online-board.js?v=20261217-1';
 
 export const round10 = n => Math.round(n / 10) * 10;
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -7,7 +7,7 @@ const owned = (s, player) => s.properties.map((p, i) => p.owner === player ? i :
 export const upgradeCost = i => round10(board[i].price * .5);
 export const saleValue = (s, i) => round10(board[i].price * .7) + s.properties[i].level * round10(upgradeCost(i) * .7);
 export const complete = (s, i) => s.properties[i].owner >= 0 && board.every((c, j) => c.type !== board[i].type || s.properties[j].owner === s.properties[i].owner);
-export const rent = (s, i, level = s.properties[i].level) => round10(board[i].price * (complete(s, i) ? .3 : .12) * (1 + level));
+export const rent = (s, i, level = s.properties[i].level) => round10(board[i].price * rentRate(board[i].type, complete(s, i)) * (1 + level));
 export const wealth = (s, player) => s.players[player].cash + owned(s, player).reduce((total, i) => total + board[i].price + s.properties[i].level * upgradeCost(i), 0);
 export const actor = s => s.pending?.actor ?? s.current;
 const record = (s, text) => { s.message = text; s.logs = [text, ...(s.logs || [])].slice(0, 30); };

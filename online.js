@@ -3,8 +3,8 @@ import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/1
 import { initializeFirestore, doc, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 import { createRoomClient, encodeValue, decodeDocument } from './online-sync.js?v=20261123-2';
-import { board } from './online-board.js?v=20261123-2';
-import { createGame, normalizeGame, reduceGame, actor, complete, rent, upgradeCost, saleValue, wealth, round10 } from './online-engine.js?v=20261129-1';
+import { board } from './online-board.js?v=20261217-1';
+import { createGame, normalizeGame, reduceGame, actor, complete, rent, upgradeCost, saleValue, wealth, round10 } from './online-engine.js?v=20261217-1';
 
 const roomId = new URLSearchParams(location.search).get('room');
 const $ = id => document.getElementById(id);
@@ -36,7 +36,7 @@ if (roomId) {
   document.querySelector('.center').appendChild($('dice-stage'));
   $('board').after($('peekreturn'));
   banner.textContent = 'Connexion au salon ' + roomId + '…';
-  $('restart').onclick = () => { location.href = './salon.html'; };
+  $('restart').onclick = () => { location.href = './salon.html?v=20261217-1'; };
   // Keep local board-peeking controls while shared decisions stay serialized.
   $('peekreturn').onclick = () => { modalHidden = false; render(); };
   $('dealpeek').onclick = () => { modalHidden = true; render(); };
@@ -408,7 +408,7 @@ function render() {
   if (state.gameOver) {
     const winner = state.winner ?? state.players.map((p, i) => ({ i, w: wealth(state, i) })).filter(x => !state.players[x.i].bankrupt).sort((a, b) => b.w - a.w)[0]?.i;
     $('message').textContent = state.message || '🏆 ' + state.players[winner]?.name + ' gagne !';
-    const returnToLobby = () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html'; };
+    const returnToLobby = () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-1'; };
     button('Retour au salon', returnToLobby, $('actions'), true);
     if (winner !== undefined) window.onlineVictory(winner, returnToLobby);
   } else {
@@ -432,7 +432,7 @@ function render() {
     if (!state.gameOver) button('🚪 Abandonner', () => {
       if (confirm('Abandonner cette partie ? Tes propriétés seront libérées.')) send('quit');
     }, dock, connected && !busy);
-  } else button('Quitter le plateau', () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html'; }, dock, true);
+  } else button('Quitter le plateau', () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-1'; }, dock, true);
   if (renderedLogs !== state.logs) {
     history.replaceChildren();
     state.logs.forEach(text => { const line = document.createElement('div'); line.textContent = text; history.appendChild(line); });
