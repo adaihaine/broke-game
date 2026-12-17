@@ -689,7 +689,7 @@ function openProperty(c){
  <div class="property-info"><span>Valeur de vente à la banque</span><strong>${money(sellPrice)}</strong></div>
  <div class="property-info"><span>Loyer actuel</span><strong>${money(rentFor(c))}</strong></div>
  <div class="property-info"><span>Améliorations</span><strong>${c.level} / 3</strong></div>
- ${complete(c)&&c.level<3?`<div class="property-info"><span>Coût de l’amélioration</span><strong style="color:#ffda61">${money(cost)}</strong></div>`:''}
+ <div class="property-info"><span>Coût de l’amélioration</span><strong style="color:#ffda61">${money(cost)}</strong></div>
  <div class="property-info"><span>Loyer au niveau suivant</span><strong style="color:#a7e76b">${c.level<3?money(nextRent):'Niveau maximal'}</strong></div>
  ${editable?'<p class="property-tip">Cette propriété vous appartient : vous pouvez la gérer.</p>':'<p class="property-tip">Consultation uniquement.</p>'}
  </div>`;
@@ -772,5 +772,5 @@ function showExitDialog(onConfirm,options={}){
 }
 window.showExitDialog=showExitDialog;
 $('restart').onclick=()=>{if(!$('game').classList.contains('hidden'))showExitDialog(reset)};$('start').onclick=()=>{if(onlineMode&&!onlineReady)return;clearStep();clearDice();phase='roll';gameOver=false;extraTurn=false;goal=Number($('target').value);showVictoryGoal(goal);clearInterval(timerId);deadline=$('timed').value==='1'?Date.now()+Number($('duration').value)*60000:0;timerId=deadline?setInterval(clockTick,1000):null;$('timerlabel').textContent='';clockTick();let n=+$('count').value;players=Array.from({length:n},(_,i)=>({name:`Joueur ${i+1}`,cash:1500,pos:0,jail:0,bankrupt:false,thirdPillar:null,turbo:false,immunity:false}));cells.forEach(c=>{c.owner=-1;c.level=0});current=0;loot=0;cashEffects.clear();endDealPeek();logs=[];$('setup').classList.add('hidden');$('game').classList.remove('hidden');render();say('Bienvenue dans BROKE! Lance le dé pour commencer.');buttons([['🎲 Lancer le dé',move]])};
-</script><script type="module" src="./online.js?v=20261217-21"></script></body></html>
+</script><script type="module" src="./online.js?v=20261217-22"></script></body></html>
 
