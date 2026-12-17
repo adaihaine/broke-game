@@ -244,7 +244,7 @@ function inspectProperty(i) {
     ['Valeur de vente à la banque', money(value)],
     ['Loyer actuel', money(rent(state, i))],
     ['Améliorations', prop.level + ' / 3'],
-    ...(complete(state, i) && prop.level < 3 ? [['Coût de l’amélioration', money(upgradeCost(i))]] : []),
+    ['Coût de l’amélioration', money(upgradeCost(i))],
     ['Loyer au niveau suivant', prop.level < 3 ? money(nextRent) : 'Niveau maximal']
   ];
   const actions = modal('🏛 ' + cell.name, '<div class="property-sheet"><div class="property-family">' +
