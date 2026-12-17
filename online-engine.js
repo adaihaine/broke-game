@@ -4,11 +4,16 @@ export const round10 = n => Math.round(n / 10) * 10;
 const clone = value => JSON.parse(JSON.stringify(value));
 const require = (condition, message) => { if (!condition) throw Error(message); };
 const owned = (s, player) => s.properties.map((p, i) => p.owner === player ? i : -1).filter(i => i >= 0);
-export const upgradeCost = i => round10(board[i].price * .5);
-export const saleValue = (s, i) => round10(board[i].price * .7) + s.properties[i].level * round10(upgradeCost(i) * .7);
+export const familyRules = {"esp":"🇪🇸 La bonne étoile : gains positifs de Chance et de la Roue doublés.","par":"🇫🇷 Tourisme de luxe : +100 € à chaque passage au Départ.","lon":"🇬🇧 Place financière : −40 % sur toutes les améliorations.","ch":"🇨🇭 Troisième pilier : dépôt à chaque passage au Départ, rendement ×2 après trois tours.","egy":"🇪🇬 Trésor des pharaons : 25 % du Butin récupéré par un adversaire ; 125 % si tu le récupères.","jap":"🇯🇵 Maîtrise du destin : une relance du dé par tour de plateau ; second résultat définitif.","ist":"🇹🇷 Grand bazar : revente à la banque à 130 % de la valeur, améliorations comprises.","ny":"🇺🇸 Crime organisé : 55 % de réussite au braquage d’argent et 50 % au braquage de propriété.","ath":"🇬🇷 Protection des dieux : loyers versés aux adversaires divisés par deux."};
+export const hasFamily = (s, player, type) => player>=0 && !s.players[player]?.bankrupt && board.some(c=>c.type===type && c.price) && board.every((c,i)=>c.type!==type || s.properties[i].owner===player);
+export const baseUpgradeCost = i => round10(board[i].price * .5);
+export const upgradeCost = (i,s,player=s?.properties[i].owner) => Math.round(baseUpgradeCost(i)*(s&&hasFamily(s,player,'lon')?.6:1));
+export const robberyChance = (s,player,property=false) => hasFamily(s,player,'ny') ? (property?.5:.55) : (property?1/3:.35);
+const chanceGain = (s,amount) => amount>0&&hasFamily(s,s.current,'esp')?amount*2:amount;
+export const saleValue = (s, i, debt=false) => hasFamily(s,s.properties[i].owner,'ist') ? Math.round((board[i].price+s.properties[i].level*baseUpgradeCost(i))*1.3) : round10(board[i].price*.7)+(debt?0:s.properties[i].level*round10(baseUpgradeCost(i)*.7));
 export const complete = (s, i) => s.properties[i].owner >= 0 && board.every((c, j) => c.type !== board[i].type || s.properties[j].owner === s.properties[i].owner);
 export const rent = (s, i, level = s.properties[i].level) => round10(board[i].price * rentRate(board[i].type, complete(s, i)) * (1 + level));
-export const wealth = (s, player) => s.players[player].cash + owned(s, player).reduce((total, i) => total + board[i].price + s.properties[i].level * upgradeCost(i), 0);
+export const wealth = (s, player) => s.players[player].cash + owned(s, player).reduce((total, i) => total + board[i].price + s.properties[i].level * baseUpgradeCost(i), 0);
 export const actor = s => s.pending?.actor ?? s.current;
 const record = (s, text) => { s.message = text; s.logs = [text, ...(s.logs || [])].slice(0, 30); };
 const decision = (s, type, details = {}) => {
@@ -79,7 +84,7 @@ function land(s, random, exactStart=false) {
   if (cell.price) {
     if (property.owner === -1 && p.cash >= cell.price) { decision(s, 'purchase', { cell: i }); return; }
     if (property.owner >= 0 && property.owner !== s.current) {
-      if(p.immunity){record(s,'🛡️ Immunité : loyer annulé.');finish(s);return;} const cost = rent(s, i); charge(s, cost, property.owner);
+      if(p.immunity){record(s,'🛡️ Immunité : loyer annulé.');finish(s);return;} const cost = Math.round(rent(s, i)*(hasFamily(s,s.current,'ath')?.5:1)); charge(s, cost, property.owner);
       record(s, p.name + ' paie ' + cost + ' € de loyer à ' + s.players[property.owner].name + '.');
       settleDebt(s); return;
     }
@@ -87,14 +92,14 @@ function land(s, random, exactStart=false) {
     finish(s, property.owner === -1); return;
   }
   switch (cell.type) {
-    case 'start': if(exactStart && swissComplete(s,s.current) && !p.thirdPillar && p.cash>0){decision(s,'deal',{kind:'third-pillar'});return;} break;
+    case 'start': break;
     case 'turbo': p.turbo=true; record(s,'⚡ Turbo : +3 à chaque lancer jusqu’au Départ.');break;
     case 'immunity': p.immunity=true; record(s,'🛡️ Immunité active jusqu’au Départ.');break;
-    case 'loot': p.cash += s.loot; record(s, '💰 Butin récupéré : ' + s.loot + ' €.'); s.loot = 0; break;
+    case 'loot': {const amount=s.loot, bonus=Math.round(amount*.25); p.cash+=amount; s.players.forEach((q,j)=>{if(hasFamily(s,j,'egy'))q.cash+=bonus;}); record(s,'💰 Butin récupéré : '+(amount+(hasFamily(s,s.current,'egy')?bonus:0))+' €.'+(bonus&&s.players.some((q,j)=>j!==s.current&&hasFamily(s,j,'egy'))?' 🇪🇬 Bonus Égypte : '+bonus+' €.':''));s.loot=0;break;}
     case 'bonus': p.cash += 150; break;
     case 'tax': if(p.immunity){record(s,'🛡️ Immunité : taxe annulée.');break;} charge(s, 100); record(s, 'Taxe : 100 € versés au Butin.'); settleDebt(s); return;
     case 'chance': {
-      const amount = [-150, -100, 100, 150, 200][draw(random, 5)];
+      const amount = chanceGain(s,[-150, -100, 100, 150, 200][draw(random, 5)]);
       if(amount<0 && p.immunity){record(s,'🛡️ Immunité : perte Chance annulée.');finish(s);return;} if (amount < 0) charge(s, -amount); else p.cash += amount;
       record(s, '🍀 Chance : ' + amount + ' €.');
       if (amount < 0) settleDebt(s); else finish(s);
@@ -120,7 +125,7 @@ export function createGame(room, now = Date.now()) {
   const playerIds = Object.keys(room.players).sort();
   require(playerIds.length >= 2 && playerIds.length <= 4, 'Il faut 2 à 4 joueurs.');
   return {
-    version: 2, playerIds, players: playerIds.map(id => ({ name: room.players[id].name, cash: 1500, pos: 0, jail: 0, bankrupt: false, thirdPillar: null, turbo:false, immunity:false })),
+    version: 2, playerIds, players: playerIds.map(id => ({ name: room.players[id].name, cash: 1500, pos: 0, jail: 0, bankrupt: false, thirdPillar: null, turbo:false, immunity:false, rerollUsed:false })),
     properties: board.map(() => ({ owner: -1, level: 0 })), current: 0, phase: 'roll',
     roll: 0, loot: 0, extraTurn: false, goal: room.goal || 3000,
     deadline: room.duration ? now + room.duration * 60000 : 0, gameOver: false,
@@ -172,27 +177,38 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
   const propertyIndex = Number(action.cell);
   const property = s.properties[propertyIndex], cell = board[propertyIndex];
   const at = (...phases) => require(phases.includes(s.phase), 'Cette action ne correspond plus au tour. Recharge la partie.');
-  if (action.type === 'roll') {
-    at('roll');
-    s.roll = draw(random, 6) + 1; s.extraTurn = s.roll === 6;
-    const origin = p.pos, steps = s.roll + (p.turbo ? 3 : 0);
-    for (let step = 1; step <= steps; step++) {
-      p.pos = (p.pos + 1) % board.length;
-      if (p.pos === 0) { p.cash += step === steps ? 400 : 200; advanceThirdPillar(s,p); p.turbo=false; p.immunity=false; }
+  if (action.type === 'roll' || action.type === 'keep-roll' || action.type === 'reroll') {
+    if(action.type==='roll'){
+      at('roll'); s.roll=draw(random,6)+1;
+      if(hasFamily(s,player,'jap')&&!p.rerollUsed){
+        decision(s,'reroll',{roll:s.roll});record(s,'🇯🇵 Dé : '+s.roll+' — conserver ou relancer ?');
+        s.lastActionId=action.id||null;return s;
+      }
+    } else {
+      at('reroll');s.roll=pending.roll;
+      if(action.type==='reroll'){require(hasFamily(s,player,'jap')&&!p.rerollUsed,'Relance indisponible.');p.rerollUsed=true;s.roll=draw(random,6)+1;}
     }
-    s.animation = { id: action.id, player: s.current, origin, destination: p.pos, roll: s.roll, steps, at: now };
-    land(s, random, true);
+    s.extraTurn=s.roll===6;
+    const origin=p.pos,steps=s.roll+(p.turbo?3:0);
+    let crossed=false;
+    for(let step=1;step<=steps;step++){
+      p.pos=(p.pos+1)%board.length;
+      if(p.pos===0){crossed=true;p.cash+=(step===steps?400:200)+(hasFamily(s,player,'par')?100:0);advanceThirdPillar(s,p);p.turbo=false;p.immunity=false;p.rerollUsed=false;}
+    }
+    s.animation={id:action.id,player:s.current,origin,destination:p.pos,roll:s.roll,steps,at:now};
+    if(crossed&&swissComplete(s,player)&&!p.thirdPillar&&p.cash>0)decision(s,'deal',{kind:'third-pillar'});
+    else land(s,random,true);
   } else if (action.type === 'pillar-deposit') {
-    at('deal'); require(pending?.kind==='third-pillar' && p.pos===0 && swissComplete(s,player) && !p.thirdPillar, 'Troisième pilier indisponible.');
+    at('deal'); require(pending?.kind==='third-pillar' && swissComplete(s,player) && !p.thirdPillar, 'Troisième pilier indisponible.');
     const amount=action.amount; require(Number.isSafeInteger(amount) && amount>0 && amount<=p.cash, 'Montant invalide.');
-    p.cash-=amount; p.thirdPillar={amount,remaining:3}; record(s,p.name+' dépose '+amount+' € dans son troisième pilier.'); finish(s);
+    p.cash-=amount; p.thirdPillar={amount,remaining:3};record(s,p.name+' dépose '+amount+' € dans son troisième pilier.');land(s,random);
   } else if (action.type === 'buy') {
     at('purchase'); const i = pending.cell;
     require(s.properties[i].owner === -1 && p.cash >= board[i].price, 'Achat impossible.');
     p.cash -= board[i].price; s.properties[i].owner = s.current;
     record(s, p.name + ' achète ' + board[i].name + '.'); finish(s);
   } else if (action.type === 'pass') {
-    at('purchase', 'casino', 'deal', 'rob'); finish(s, pending?.kind!=='third-pillar' && ['casino', 'deal'].includes(s.phase));
+    at('purchase', 'casino', 'deal', 'rob'); if(pending?.kind==='third-pillar')land(s,random);else finish(s,['casino','deal'].includes(s.phase));
   } else if (action.type === 'next') {
     at('end'); advance(s);
   } else if (action.type === 'bail' || action.type === 'stay') {
@@ -209,13 +225,13 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
     require(!s.autoEnd, 'Le tour se termine automatiquement.');
     require(cell?.price && property?.owner === player, 'Cette propriété ne t’appartient pas.');
     if (action.type === 'sell') {
-      p.cash += s.phase === 'debt' ? round10(cell.price * .7) : saleValue(s, propertyIndex); property.owner = -1; property.level = 0;
+      p.cash += saleValue(s,propertyIndex,s.phase==='debt'); property.owner = -1; property.level = 0;
       record(s, p.name + ' vend ' + cell.name + '.');
       if (s.phase === 'debt') settleDebt(s);
       else victory(s);
     } else {
-      require(s.phase !== 'debt' && complete(s, propertyIndex) && property.level < 3 && p.cash >= upgradeCost(propertyIndex), 'Amélioration impossible.');
-      p.cash -= upgradeCost(propertyIndex); property.level++;
+      require(s.phase !== 'debt' && complete(s, propertyIndex) && property.level < 3 && p.cash >= upgradeCost(propertyIndex,s,player), 'Amélioration impossible.');
+      p.cash -= upgradeCost(propertyIndex,s,player); property.level++;
       record(s, cell.name + ' amélioré au niveau ' + property.level + '.'); victory(s);
     }
   } else if (action.type === 'wheel') {
@@ -226,14 +242,14 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
       const destinations = board.filter(c => c.i !== p.pos && c.type !== 'wheel');
       p.pos = destinations[draw(random, destinations.length)].i; land(s, random);
     } else if (prize === 2) {
-      const amount = [-150, -100, 100, 150, 200][draw(random, 5)];
+      const amount = chanceGain(s,[-150, -100, 100, 150, 200][draw(random, 5)]);
       if (amount < 0 && p.immunity) {record(s,'🛡️ Immunité : perte Chance annulée.');finish(s);} else {if (amount < 0) charge(s, -amount); else p.cash += amount;
       record(s, '🎡 Chance : ' + amount + ' €.');
       if (amount < 0) settleDebt(s); else finish(s);}
     } else if (prize === 3) {
       if(p.immunity){record(s,'🛡️ Immunité : GAV évitée.');finish(s);}else{jail(s, 2); record(s, '🎡 Deux tours en GAV.'); finish(s);}
     } else {
-      const amount = [50, 0, 0, 0, 100, -50][prize];
+      const amount = chanceGain(s,[50, 0, 0, 0, 100, -50][prize]);
       if(amount<0 && p.immunity){record(s,'🛡️ Immunité : perte annulée.');finish(s);}else{if (amount < 0) charge(s, -amount); else p.cash += amount;
       record(s, '🎡 Roue : ' + amount + ' €.');
       if (amount < 0) settleDebt(s); else finish(s);}
@@ -252,7 +268,7 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
     at('rob'); const victim = action.type === 'rob-cash' ? Number(action.target) : property?.owner;
     require(Number.isInteger(victim) && victim >= 0 && victim < s.players.length && victim !== player && !s.players[victim].bankrupt, 'Victime invalide.');
     if (action.type === 'rob-property') require(owned(s, player).length >= 2 && eligibleRobbery(s).includes(propertyIndex), 'Braquage indisponible.');
-    if (random() < (action.type === 'rob-cash' ? .35 : 1 / 3)) {
+    if (random() < robberyChance(s,player,action.type==='rob-property')) {
       if (action.type === 'rob-cash') {
         const amount = Math.min(400, Math.max(0, s.players[victim].cash));
         p.cash += amount; s.players[victim].cash -= amount;

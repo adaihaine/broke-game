@@ -10,7 +10,7 @@ function fixture({cash=600,owner=1,actor=0}={}){
  const players=[{name:'Joueur 1',cash:900,bot:false},{name:'🤖 Bot 1',cash,bot:true}];
  const inputs={}, peek={disabled:false}, modal={querySelector:()=>peek}, dealpeek={classList:{add(){}}};
  const holder={querySelectorAll:()=>holder.buttons,before(){},buttons:[]};
- const context={cells,players,current:actor,gameOver:false,gameEpoch:1,Math,Number,queueMicrotask:fn=>queued.push(fn),botSchedule:fn=>scheduled.push(fn),round10:n=>Math.round(n/10)*10,upgradeCost:c=>Math.round(c.price/20)*10,complete:c=>c.owner>=0&&cells.filter(x=>x.type===c.type).every(x=>x.owner===c.owner),$:id=>id==='modalactions'?holder:id==='modal'?modal:id==='dealpeek'?dealpeek:inputs[id],document:{createElement:()=>({})}};
+ const context={cells,players,current:actor,gameOver:false,gameEpoch:1,Math,Number,queueMicrotask:fn=>queued.push(fn),botSchedule:fn=>scheduled.push(fn),round10:n=>Math.round(n/10)*10,upgradeCost:c=>Math.round(c.price/20)*10,baseUpgradeCost:c=>Math.round(c.price/20)*10,complete:c=>c.owner>=0&&cells.filter(x=>x.type===c.type).every(x=>x.owner===c.owner),$:id=>id==='modalactions'?holder:id==='modal'?modal:id==='dealpeek'?dealpeek:inputs[id],document:{createElement:()=>({})}};
  vm.createContext(context);vm.runInContext(policy,context);
  function button(label,c){return {textContent:label,disabled:false,querySelector:()=>c?{textContent:String(c.i)}:null,click(){if(!this.disabled)clicks.push(label)}}}
  function decide(title,ctx,buttons){holder.buttons=buttons;context.autoBotModal(title,ctx);queued.splice(0).forEach(fn=>fn());scheduled.splice(0).forEach(fn=>fn());return clicks.at(-1)}
@@ -41,3 +41,5 @@ test('the configuration always keeps player one human and provides up to three b
  assert.match(html,/for\(let i=1;i<n;i\+\+\)/);
  assert.match(html,/id="count"[\s\S]*?<option value="4">4 joueurs/);
 });
+
+test('Japanese bot rerolls a low die and keeps a high die',()=>{const f=fixture({actor:1});const buttons=[f.button('Conserver'),f.button('🎲 Relancer')];assert.equal(f.decide('🇯🇵 Maîtrise du destin',{raw:2},buttons),'🎲 Relancer');assert.equal(f.decide('🇯🇵 Maîtrise du destin',{raw:5},buttons),'Conserver');});

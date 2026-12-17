@@ -204,6 +204,7 @@ test('Complete automated games with 2–4 phones never strand a decision', () =>
         let type, payload = {};
         switch (s.phase) {
           case 'roll': type = 'roll'; break;
+          case 'reroll': type = 'keep-roll'; break;
           case 'end': type = 'next'; break;
           case 'purchase': type = 'buy'; break;
           case 'jail-choice': type = s.players[s.current].cash >= s.pending.bail && random() < .5 ? 'bail' : 'stay'; break;
@@ -273,4 +274,43 @@ test('Immunity does not prevent the two-property failed robbery penalty', () => 
   const fail = act(s, 'rob-property', { cell: 5 }, .99);
   assert.equal(fail.players[0].jail, 2);
   assert.equal(fail.pending.remaining, 2);
+});
+
+const ownFamily=(s,ids,owner=0)=>{s.goal=100000;ids.forEach(i=>s.properties[i].owner=owner);return s;};
+test('Catalogne doubles positive Chance and wheel prizes, not losses',()=>{
+  let s=ownFamily(at(12),[1,3]);let seq=[0,.8];let n=reduceGame(s,'aGuest',{type:'roll',id:'cat'},()=>seq.shift());assert.equal(n.players[0].cash,1900);
+  seq=[0,0];n=reduceGame(s,'aGuest',{type:'roll',id:'cat-negative'},()=>seq.shift());assert.equal(n.players[0].cash,1350);
+  s.phase='wheel';s.pending={type:'wheel',actor:0};assert.equal(act(s,'wheel').players[0].cash,1600);
+});
+test('Paris adds 100 to both Start rewards; Swiss offers deposit on crossing and resumes landing',()=>{
+  let s=ownFamily(at(31),[5,6,7,11,19]);let n=act(s,'roll',{},.2);assert.equal(n.players[0].cash,1800);assert.equal(n.players[0].pos,1);assert.equal(n.pending.kind,'third-pillar');
+  n=act(n,'pillar-deposit',{amount:200});assert.equal(n.phase,'purchase');assert.equal(n.players[0].cash,1600);assert.equal(n.players[0].thirdPillar.remaining,3);
+  assert.equal(act(s,'roll').players[0].cash,2000);
+  n=act(act(s,'roll',{},.2),'pass');assert.equal(n.phase,'purchase');
+});
+test('London discount is 40% on improvements, nominal wealth unchanged',()=>{
+  let s=ownFamily(fresh(),[9,10,1,3]);let n=act(s,'upgrade',{cell:1});assert.equal(n.players[0].cash,1458);assert.equal(n.properties[1].level,1);
+});
+test('Egypt earns extra 25% of any recovered jackpot without reducing other player payout',()=>{
+ let s=ownFamily(at(7),[14,15],1);s.loot=400;let n=act(s,'roll');assert.equal(n.players[0].cash,1900);assert.equal(n.players[1].cash,1600);assert.equal(n.loot,0);
+ s=ownFamily(at(7),[14,15]);s.loot=400;n=act(s,'roll');assert.equal(n.players[0].cash,2000);
+});
+test('Japanese reroll is optional, definitive, and resets at next Start',()=>{
+ let s=ownFamily(at(0),[17,18]);let n=act(s,'roll');assert.equal(n.phase,'reroll');assert.equal(n.players[0].pos,0);
+ n=act(n,'reroll',{},.2);assert.equal(n.roll,2);assert.equal(n.players[0].pos,2);assert.equal(n.players[0].rerollUsed,true);
+ n.phase='roll';n.pending=null;n.players[0].pos=31;n=act(n,'roll');assert.equal(n.players[0].rerollUsed,false);assert.equal(n.phase,'end');
+});
+test('Istanbul sale at 130% including improvements; loss of family disables bonus',()=>{
+ let s=ownFamily(fresh(),[21,22,1]);s.properties[1].level=1;
+ let n=act(s,'sell',{cell:1});assert.equal(n.players[0].cash,1773);
+ n=act(n,'sell',{cell:21});assert.equal(n.players[0].cash,2332);
+ n=act(n,'sell',{cell:22});assert.equal(n.players[0].cash,2652);
+});
+test('New York success thresholds and Athens rent reduction',()=>{
+ let s=ownFamily(at(24,'rob'),[25,26,27]);s.pending={type:'rob',actor:0};s.properties[5].owner=1;
+ assert.equal(act(s,'rob-cash',{target:1},.54).players[0].cash,1900);
+ assert.equal(act(s,'rob-cash',{target:1},.55).players[0].jail,1);
+ assert.equal(act(s,'rob-property',{cell:5},.49).properties[5].owner,0);
+ assert.equal(act(s,'rob-property',{cell:5},.5).players[0].jail,2);
+ s=ownFamily(at(4),[29,30]);s.properties[5].owner=1;let n=act(s,'roll');assert.equal(n.players[0].cash,1485);assert.equal(n.players[1].cash,1515);
 });

@@ -4,7 +4,7 @@ import { initializeFirestore, doc, onSnapshot, runTransaction } from 'https://ww
 import { firebaseConfig } from './firebase-config.js';
 import { createRoomClient, encodeValue, decodeDocument } from './online-sync.js?v=20261123-2';
 import { board } from './online-board.js?v=20261217-3';
-import { createGame, normalizeGame, reduceGame, actor, complete, rent, upgradeCost, saleValue, wealth, round10 } from './online-engine.js?v=20261217-3';
+import { createGame, normalizeGame, reduceGame, actor, complete, rent, upgradeCost, saleValue, wealth, round10, familyRules, hasFamily } from './online-engine.js?v=20261217-23';
 
 const roomId = new URLSearchParams(location.search).get('room');
 const $ = id => document.getElementById(id);
@@ -16,9 +16,10 @@ let decisionDraft = [];
 let decisionPage = null, confirmSale = false, autoEndTimer, presentedAction;
 const wheelPrizes = [['🪙', '+50 €'], ['🎲', 'Téléportation'], ['🍀', 'Carte Chance'],
   ['⛓️', '2 tours GAV'], ['💰', '+100 €'], ['🛠️', '−50 €']];
-function wheelMarkup() {
+function wheelLabel(i,player){return hasFamily(state,player,'esp')&&(i===0||i===4)?(i===0?'+100 €':'+200 €'):wheelPrizes[i][1];}
+function wheelMarkup(player=state?.current) {
   const segments = wheelPrizes.map(([icon, label], i) =>
-    `<div class="wheel-reward" style="--angle:${i * 60}deg"><span class="wheel-reward-content"><span class="wheel-emoji">${icon}</span><span>${label}</span></span></div>`).join('');
+    `<div class="wheel-reward" style="--angle:${i * 60}deg"><span class="wheel-reward-content"><span class="wheel-emoji">${icon}</span><span>${wheelLabel(i,player)}</span></span></div>`).join('');
   return '<div class="wheel-shell"><div class="wheel-pointer">▼</div><div class="wheel-disc" id="wheel-disc">' +
     segments + '<div class="wheel-hub">★</div></div></div>';
 }
@@ -244,16 +245,16 @@ function inspectProperty(i) {
     ['Valeur de vente à la banque', money(value)],
     ['Loyer actuel', money(rent(state, i))],
     ['Améliorations', prop.level + ' / 3'],
-    ['Coût de l’amélioration', money(upgradeCost(i))],
+    ['Coût de l’amélioration', money(upgradeCost(i,state,prop.owner>=0?prop.owner:myIndex()))],
     ['Loyer au niveau suivant', prop.level < 3 ? money(nextRent) : 'Niveau maximal']
   ];
   const actions = modal('🏛 ' + cell.name, '<div class="property-sheet"><div class="property-family">' +
-    window.onlineFamily(cell.type)[0] + '</div>' + (cell.type==='ch' ? '<p>🇨🇭 Famille complète : troisième pilier au Départ, rendement ×2 après trois tours de plateau.</p>' : '') + fields.map(([label, value], index) =>
+    window.onlineFamily(cell.type)[0] + '</div>' + (familyRules[cell.type] ? '<p><b>'+(complete(state,i)?'Bonus actif':'Bonus de famille complète')+'</b> · '+familyRules[cell.type]+'</p>' : '') + fields.map(([label, value], index) =>
     `<div class="property-info"><span>${label}</span><strong style="color:${index === 0 ? window.onlinePlayerColor(prop.owner) || '#fff' : label === 'Loyer au niveau suivant' ? '#a7e76b' : 'inherit'}">${value}</strong></div>`
   ).join('') + (editable ? '<p class="property-tip">Cette propriété vous appartient : vous pouvez la gérer.</p>' : '<p class="property-tip">Consultation uniquement.</p>') + '</div>');
   if (editable) {
-    if (complete(state, i) && prop.level < 3 && state.players[myIndex()].cash >= upgradeCost(i))
-      act('⬆ Améliorer · ' + money(upgradeCost(i)), 'upgrade', { cell: i }, actions);
+    if (complete(state, i) && prop.level < 3 && state.players[myIndex()].cash >= upgradeCost(i,state,prop.owner>=0?prop.owner:myIndex()))
+      act('⬆ Améliorer · ' + money(upgradeCost(i,state,prop.owner>=0?prop.owner:myIndex())), 'upgrade', { cell: i }, actions);
     button('💰 Vendre à la banque · ' + money(value), () => { confirmSale = true; render(); }, actions);
   }
   button(propertiesOpen ? 'Retour à mes propriétés' : 'Fermer', () => {
@@ -298,13 +299,16 @@ function renderDecision() {
   if (modalHidden || inspection !== null || propertiesOpen) return;
   let target;
   switch (pendingType) {
+    case 'reroll':
+      target=modal('🇯🇵 Maîtrise du destin', '<p>Résultat : <b style="font-size:2em">'+pending.roll+'</b></p><p>Une relance disponible jusqu’au prochain Départ. Le second résultat est définitif.</p>');
+      act('Conserver '+pending.roll,'keep-roll',{},target);act('🎲 Relancer','reroll',{},target);break;
     case 'third-pillar':
       target=modal('🇨🇭 Évasion fiscale · Troisième pilier', '<p>Dépose tes liquidités et récupère le double après trois tours complets du plateau.</p><label>Montant (€)<input id="online-pillar" type="number" min="1" max="'+Math.floor(p.cash)+'" step="1" value="'+Math.min(200,Math.floor(p.cash))+'"></label>');
       act('Déposer','pillar-deposit',()=>({amount:Number($('online-pillar').value)}),target);act('Passer','pass',{},target);break;
     case 'purchase': {
       const cell = board[pending.cell];
       const price = money(cell.price), cost = money(rent(state, pending.cell));
-      target = modal(cell.name, window.purchaseCardMarkup(cell, price, cost));
+      target = modal(cell.name, window.purchaseCardMarkup(cell, price, cost)+'<p><b>Bonus de famille complète</b> · '+familyRules[cell.type]+'</p>');
       $('modal').classList.add('purchase-modal');
       act('Acheter • ' + price, 'buy', {}, target); act('Passer', 'pass', {}, target); break;
     }
@@ -322,13 +326,13 @@ function renderDecision() {
       for (const [color, label] of [['red', '🔴 Rouge'], ['black', '⚫ Noir'], ['green', '🟢 Vert']])
         act(label, 'bet', () => ({ color, stake: Number($('online-stake').value) }), target).className = 'casino-bet ' + color;
       break;
-    case 'debt': chooseProperty('Solde négatif · Vendre à 70 % du prix d’achat', myProperties(state.current), 'sell'); break;
+    case 'debt': chooseProperty('Solde négatif · Vendre à la banque', myProperties(state.current), 'sell'); break;
     case 'rob-penalty': chooseProperty('Céder ' + pending.remaining + ' propriété(s) à ' + state.players[pending.victim].name, myProperties(state.current), 'cede'); break;
     case 'rob': {
       const eligible = state.properties.flatMap((prop, i) =>
         prop.owner >= 0 && prop.owner !== state.current && !state.players[prop.owner].bankrupt && !complete(state, i) ? [i] : []);
       if (decisionPage === 'cash') {
-        target = modal('💥 Braquage d’argent', '<p>Réussite à 35 % · jusqu’à 400 € volés. Échec · indemnité de 10 %, minimum 100 €, et un tour de GAV.</p>');
+        target = modal('💥 Braquage d’argent', '<p>Réussite à '+(hasFamily(state,state.current,'ny')?55:35)+' % · jusqu’à 400 € volés. Échec · indemnité de 10 %, minimum 100 €, et un tour de GAV.</p>');
         state.players.forEach((victim, i) => {
           if (i !== state.current && !victim.bankrupt) act(victim.name, 'rob-cash', { target: i }, target);
         });
@@ -336,9 +340,9 @@ function renderDecision() {
         target = chooseProperty('🏛️ Braquage de propriété', eligible, 'rob-property');
       } else {
         target = modal('🥷 Choisir un braquage', '');
-        button('💶 Braquage d’argent — 35 %', () => showDecision('cash'), target);
+        button('💶 Braquage d’argent — '+(hasFamily(state,state.current,'ny')?55:35)+' %', () => showDecision('cash'), target);
         if (myProperties(state.current).length >= 2 && eligible.length)
-          button('🏛️ Braquage de propriété — 33,3 %', () => showDecision('property'), target);
+          button('🏛️ Braquage de propriété — '+(hasFamily(state,state.current,'ny')?'50':'33,3')+' %', () => showDecision('property'), target);
         act('Annuler', 'pass', {}, target); break;
       }
       button('Retour', () => showDecision(null), target); break;
@@ -472,7 +476,7 @@ async function playOutcome(action) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   try {
     if (action.prize !== undefined) {
-      const actions = modal('🎡 Roue de la chance', wheelMarkup());
+      const actions = modal('🎡 Roue de la chance', wheelMarkup(action.player));
       $('modal').classList.add('wheel-popup');
       $('modal').querySelector('.view-board-btn')?.remove();
       const disc = $('wheel-disc');
@@ -481,7 +485,7 @@ async function playOutcome(action) {
       disc.style.transform = 'rotate(' + (1800 - action.prize * 60) + 'deg)';
       button('🎡 Lancer la roue', () => {}, actions, false);
       if (!reduced) await rollPause(3400);
-      const [icon, label] = wheelPrizes[action.prize], cashPrize = action.prize===0||action.prize===4;
+      const [icon] = wheelPrizes[action.prize], label=wheelLabel(action.prize,action.player), cashPrize = action.prize===0||action.prize===4;
       const reward = modal('🎡 Résultat', '<div class="wheel-result">'+icon+' '+label+'</div>'+ (cashPrize?'<div class="reward-countdown">Passage automatique dans <span id="reward-seconds">3</span> s…<div class="reward-progress"><div style="width:100%"></div></div></div>':'<p class="reward-countdown">Suite automatique dans 3 secondes…</p>'));
       $('modal').classList.add('reward-popup');$('modal').querySelector('.view-board-btn')?.remove();
       let skip;
