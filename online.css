@@ -119,9 +119,9 @@
   max-width: 100%;
   flex: none;
 }
-.online-room .cell-markers .owner,
 .online-room .cell-markers .tokens { position: static; }
-.online-room .cell-markers .owner { font-size: clamp(5px, 1.45cqw, 11px); line-height: 1; }
+.online-room .cell-markers .owner { position:absolute;right:1px;top:0;font-size:10px;line-height:normal;z-index:2;pointer-events:none }
+.online-room .cell.swiss-family .owner { top:calc(var(--swiss-band-h) + 1px); }
 .online-room .center { overflow: auto; }
 .online-room #turnname { overflow-wrap: anywhere; }
 .online-room .center.showing-roll > :not(#dice-stage) { display: none; }

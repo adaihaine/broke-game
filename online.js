@@ -36,7 +36,7 @@ if (roomId) {
   document.querySelector('.center').appendChild($('dice-stage'));
   $('board').after($('peekreturn'));
   banner.textContent = 'Connexion au salon ' + roomId + '…';
-  $('restart').onclick = () => { location.href = './salon.html?v=20261217-5'; };
+  $('restart').onclick = () => { location.href = './salon.html?v=20261217-6'; };
   // Keep local board-peeking controls while shared decisions stay serialized.
   $('peekreturn').onclick = () => { modalHidden = false; render(); };
   $('dealpeek').onclick = () => { modalHidden = true; render(); };
@@ -298,7 +298,7 @@ function renderDecision() {
     case 'purchase': {
       const cell = board[pending.cell], [family, color] = window.onlineFamily(cell.type);
       const price = money(cell.price), cost = money(rent(state, pending.cell));
-      target = modal(cell.name, `<div class="purchase-card"><div class="purchase-tile" style="--purchase-color:${color}">
+      target = modal(cell.name, `<div class="purchase-card"><div class="purchase-tile${cell.type==='ch'?' swiss-purchase':''}" style="--purchase-color:${color}">
         <span>🏛️</span><strong>${escape(cell.name)}</strong><small>${price} · Loyer ${cost}</small></div>
         <div class="purchase-info"><div><b>Prix d’achat</b> <em>${price}</em></div><div><b>Loyer</b> ${cost}</div><div><b>Famille</b> ${family}</div></div></div>`);
       $('modal').classList.add('purchase-modal');
@@ -412,7 +412,7 @@ function render() {
   if (state.gameOver) {
     const winner = state.winner ?? state.players.map((p, i) => ({ i, w: wealth(state, i) })).filter(x => !state.players[x.i].bankrupt).sort((a, b) => b.w - a.w)[0]?.i;
     $('message').textContent = state.message || '🏆 ' + state.players[winner]?.name + ' gagne !';
-    const returnToLobby = () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-5'; };
+    const returnToLobby = () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-6'; };
     button('Retour au salon', returnToLobby, $('actions'), true);
     if (winner !== undefined) window.onlineVictory(winner, returnToLobby);
   } else {
@@ -436,7 +436,7 @@ function render() {
     if (!state.gameOver) button('🚪 Abandonner', () => {
       if (confirm('Abandonner cette partie ? Tes propriétés seront libérées.')) send('quit');
     }, dock, connected && !busy);
-  } else button('Quitter le plateau', () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-5'; }, dock, true);
+  } else button('Quitter le plateau', () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-6'; }, dock, true);
   if (renderedLogs !== state.logs) {
     history.replaceChildren();
     state.logs.forEach(text => { const line = document.createElement('div'); line.textContent = text; history.appendChild(line); });
@@ -480,6 +480,7 @@ async function playOutcome(action) {
       const skipped = new Promise(resolve => { skip = resolve; });
       button('Passer →', skip, actions, true);
       await Promise.race([rollPause(reduced ? 1200 : 3000), skipped]);
+      if (action.prize === 1 && board[state.players[action.player]?.pos]?.type === 'turbo') { $('modalwrap').classList.add('hidden'); window.showTurboBoost(state.players[action.player].name); }
     } else if (action.result) {
       $('modalwrap').classList.add('hidden');
       const { number, color } = action.result;
@@ -519,7 +520,7 @@ async function playOutcome(action) {
   }
 }
 const rollPause = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function playRoll({ player, origin, roll, steps=roll }) {
+async function playRoll({ player, origin, roll, steps=roll, destination=(origin+steps)%board.length }) {
   playingRoll = true;
   const stage = $('dice-stage'), cube = $('dice-cube'), result = $('dice-result');
   const center = stage.parentElement;
@@ -552,6 +553,7 @@ async function playRoll({ player, origin, roll, steps=roll }) {
       if (!reducedMotion) window.onlineStepSound(step);
       if (!reducedMotion) await rollPause(rollStepMs);
     }
+    if (board[destination]?.type === 'turbo') window.showTurboBoost(state.players[player].name);
   } finally {
     center.classList.remove('showing-roll');
     stage.classList.add('hidden');
