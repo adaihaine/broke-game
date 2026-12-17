@@ -196,3 +196,7 @@
   .online-room .token.current-moving,
   .online-room .ownership-flash { animation: none; }
 }
+
+/* Keep the purchase dialog identical to the classic presentation. */
+.online-room .purchase-modal { overflow-wrap: normal; }
+.online-room .purchase-modal #modalactions { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; }

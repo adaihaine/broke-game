@@ -22,7 +22,7 @@ function wheelMarkup() {
   return '<div class="wheel-shell"><div class="wheel-pointer">▼</div><div class="wheel-disc" id="wheel-disc">' +
     segments + '<div class="wheel-hub">★</div></div></div>';
 }
-let initialization = false, inspection = null, propertiesOpen = false, modalHidden = false, lastAnimation = null, playingRoll = false;
+let initialization = false, inspection = null, propertiesOpen = false, modalHidden = false, propertyPeek = false, lastAnimation = null, playingRoll = false;
 const banner = document.createElement('div');
 banner.id = 'online-banner';
 banner.style.cssText = 'position:sticky;top:0;z-index:100;background:#183f35;color:white;padding:10px 14px;font-size:13px;text-align:center';
@@ -36,11 +36,11 @@ if (roomId) {
   document.querySelector('.center').appendChild($('dice-stage'));
   $('board').after($('peekreturn'));
   banner.textContent = 'Connexion au salon ' + roomId + '…';
-  $('restart').onclick = () => { location.href = './salon.html?v=20261217-15'; };
+  $('restart').onclick = () => { location.href = './salon.html?v=20261217-16'; };
   // Keep local board-peeking controls while shared decisions stay serialized.
-  $('peekreturn').onclick = () => { modalHidden = false; render(); };
+  $('peekreturn').onclick = () => { if (propertyPeek) propertyPeek = false; else modalHidden = false; render(); };
   $('dealpeek').onclick = () => { modalHidden = true; render(); };
-  window.onlineInspect = i => { if (playingRoll) return; confirmSale = false; inspection = i; propertiesOpen = false; render(); };
+  window.onlineInspect = i => { if (playingRoll) return; confirmSale = false; inspection = i; propertiesOpen = false; propertyPeek = false; render(); };
   window.addEventListener('offline', () => { connected = false; render(); });
   window.addEventListener('online', () => { banner.textContent = 'Reconnexion au salon…'; refreshRoom(); });
   document.addEventListener('visibilitychange', () => {
@@ -75,7 +75,7 @@ function acceptRoom(data) {
   }
   const nextRevision = data.gameRevision || 0;
   if (nextRevision > revision || !state) {
-    inspection = null; propertiesOpen = false; modalHidden = false; decisionDraft = []; lastError = null;
+    inspection = null; propertiesOpen = false; modalHidden = false; propertyPeek = false; decisionDraft = []; lastError = null;
     decisionPage = null; confirmSale = false;
     if (!state) {
       lastAnimation = data.gameState.animation?.id || null;
@@ -175,7 +175,7 @@ async function send(type, payload = {}) {
   // Reuse the same random tape across Firestore retries.
   const tape = Array.from(crypto.getRandomValues(new Uint32Array(16)), n => n / 4294967296);
   const now = Date.now();
-  busy = true; lastError = null; confirmSale = false; inspection = null; propertiesOpen = false; modalHidden = false; decisionDraft = []; render();
+  busy = true; lastError = null; confirmSale = false; inspection = null; propertiesOpen = false; modalHidden = false; propertyPeek = false; decisionDraft = []; render();
   try {
     await client.publish(action, expectedRevision, data => {
       let cursor = 0;
@@ -196,14 +196,15 @@ function modal(title, body) {
   el.innerHTML = '<h2>' + escape(title) + '</h2><div>' + body + '</div><div class="actions" id="modalactions"></div>';
   $('modalwrap').classList.remove('hidden');
   $('peekreturn').classList.add('hidden');
-  if (!propertiesOpen && inspection === null) {
-    button('👀 Voir le plateau', () => {
+  button('👀 Voir le plateau', () => {
+    if (propertiesOpen || inspection !== null) propertyPeek = true;
+    else {
       decisionDraft = Array.from(el.querySelectorAll('input, select'), field => [field.id, field.value]);
       modalHidden = true;
-      render();
-      $('peekreturn').focus();
-    }, el, true).className = 'view-board-btn';
-  }
+    }
+    render();
+    $('peekreturn').focus();
+  }, el, true).className = 'view-board-btn';
   return $('modalactions');
 }
 function propertyChoice(i, action, parent, enabled = canAct()) {
@@ -212,8 +213,8 @@ function propertyChoice(i, action, parent, enabled = canAct()) {
   tile.className = 'property-choice'; tile.dataset.family = cell.type;
   tile.style.setProperty('--tile-family', window.onlineFamilyColor(cell.type));
   tile.innerHTML = `<span class="property-choice-index">${i}</span><span class="property-choice-name">${escape(cell.name)}</span>
-    <span class="property-choice-price">${money(cell.price)} · Loyer ${money(rent(state, i))}${complete(state, i) ? ' ★' : ''}${prop.level ? ' ⬆' + prop.level : ''}</span>
-    <span class="property-choice-owner" style="color:${window.onlinePlayerColor(prop.owner) || '#fff'}">${escape(state.players[prop.owner]?.name || 'Banque')}</span>`;
+    <span class="property-choice-price">${money(cell.price)}</span>
+    <span class="property-choice-owner" title="${escape(state.players[prop.owner]?.name || 'Banque')}" style="color:${window.onlinePlayerColor(prop.owner) || '#fff'}">◆</span>`;
   return tile;
 }
 function chooseProperty(title, ids, type) {
@@ -244,7 +245,7 @@ function inspectProperty(i) {
   const actions = modal('🏛 ' + cell.name, '<div class="property-sheet"><div class="property-family">' +
     window.onlineFamily(cell.type)[0] + '</div>' + (cell.type==='ch' ? '<p>🇨🇭 Famille complète : troisième pilier au Départ, rendement ×2 après trois tours de plateau.</p>' : '') + fields.map(([label, value], index) =>
     `<div class="property-info"><span>${label}</span><strong style="color:${index === 0 ? window.onlinePlayerColor(prop.owner) || '#fff' : index === 5 ? '#a7e76b' : 'inherit'}">${value}</strong></div>`
-  ).join('') + '</div>');
+  ).join('') + (editable ? '<p class="property-tip">Cette propriété vous appartient : vous pouvez la gérer.</p>' : '<p class="property-tip">Consultation uniquement.</p>') + '</div>');
   if (editable) {
     if (complete(state, i) && prop.level < 3 && state.players[myIndex()].cash >= upgradeCost(i))
       act('⬆ Améliorer · ' + money(upgradeCost(i)), 'upgrade', { cell: i }, actions);
@@ -286,7 +287,7 @@ function renderDecision() {
   }
   if (modalHidden && inspection === null && !propertiesOpen) {
     const resume = $('peekreturn');
-    resume.textContent = negotiationTypes.has(pendingType) ? '↩ Revenir à la négociation' : '↩ Revenir à la décision';
+    resume.textContent = pendingType === 'purchase' ? '↩ Revenir à l’achat' : pendingType === 'jail-choice' ? '↩ Revenir à la GAV' : negotiationTypes.has(pendingType) ? '↩ Revenir à la négociation' : '↩ Revenir à la décision';
     resume.classList.remove('hidden');
   }
   if (modalHidden || inspection !== null || propertiesOpen) return;
@@ -296,11 +297,9 @@ function renderDecision() {
       target=modal('🇨🇭 Évasion fiscale · Troisième pilier', '<p>Dépose tes liquidités et récupère le double après trois tours complets du plateau.</p><label>Montant (€)<input id="online-pillar" type="number" min="1" max="'+Math.floor(p.cash)+'" step="1" value="'+Math.min(200,Math.floor(p.cash))+'"></label>');
       act('Déposer','pillar-deposit',()=>({amount:Number($('online-pillar').value)}),target);act('Passer','pass',{},target);break;
     case 'purchase': {
-      const cell = board[pending.cell], [family, color] = window.onlineFamily(cell.type);
+      const cell = board[pending.cell];
       const price = money(cell.price), cost = money(rent(state, pending.cell));
-      target = modal(cell.name, `<div class="purchase-card"><div class="purchase-tile${cell.type==='ch'?' swiss-purchase':''}" data-family="${cell.type}" style="--purchase-color:${color}">
-        <span>🏛️</span><strong>${escape(cell.name)}</strong><small>${price} · Loyer ${cost}</small></div>
-        <div class="purchase-info"><div><b>Prix d’achat</b> <em>${price}</em></div><div><b>Loyer</b> ${cost}</div><div><b>Famille</b> ${family}</div></div></div>`);
+      target = modal(cell.name, window.purchaseCardMarkup(cell, price, cost));
       $('modal').classList.add('purchase-modal');
       act('Acheter • ' + price, 'buy', {}, target); act('Passer', 'pass', {}, target); break;
     }
@@ -313,10 +312,11 @@ function renderDecision() {
       $('modal').classList.add('wheel-popup');
       act('🎡 Lancer la roue', 'wheel', {}, target); break;
     case 'casino':
-      target = modal('🎰 Casino', '<label>Mise (€)<input id="online-stake" type="number" min="1" max="' + Math.floor(p.cash) + '" value="' + Math.min(100, Math.floor(p.cash)) + '"></label><p>Rouge / noir · gain net ×1. Vert · gain net ×35.</p>');
+      target = modal('🎰 Casino', `<p>Tirage de couleur : 18 rouges, 18 noirs et 1 vert (zéro).</p><label class="casino-label">Ta mise (€)<input id="online-stake" type="number" inputmode="numeric" min="1" max="${Math.floor(p.cash)}" step="1" value="${Math.min(100,Math.floor(p.cash))}"></label><p class="hint">Rouge / Noir : gain net de 1× la mise (18/37). Vert : gain net de 35× la mise (1/37). Mise maximale : ${money(p.cash)}.</p>`);
+      act('Ne pas jouer', 'pass', {}, target);
       for (const [color, label] of [['red', '🔴 Rouge'], ['black', '⚫ Noir'], ['green', '🟢 Vert']])
         act(label, 'bet', () => ({ color, stake: Number($('online-stake').value) }), target).className = 'casino-bet ' + color;
-      act('Passer', 'pass', {}, target); break;
+      break;
     case 'debt': chooseProperty('Solde négatif · Vendre à 70 % du prix d’achat', myProperties(state.current), 'sell'); break;
     case 'rob-penalty': chooseProperty('Céder ' + pending.remaining + ' propriété(s) à ' + state.players[pending.victim].name, myProperties(state.current), 'cede'); break;
     case 'rob': {
@@ -412,13 +412,16 @@ function render() {
   if (state.gameOver) {
     const winner = state.winner ?? state.players.map((p, i) => ({ i, w: wealth(state, i) })).filter(x => !state.players[x.i].bankrupt).sort((a, b) => b.w - a.w)[0]?.i;
     $('message').textContent = state.message || '🏆 ' + state.players[winner]?.name + ' gagne !';
-    const returnToLobby = () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-15'; };
+    const returnToLobby = () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-16'; };
     button('Retour au salon', returnToLobby, $('actions'), true);
     if (winner !== undefined) window.onlineVictory(winner, returnToLobby);
   } else {
     renderDecision();
   }
-  if (inspection !== null) inspectProperty(inspection);
+  if (propertyPeek && (inspection !== null || propertiesOpen)) {
+    $('peekreturn').textContent = inspection !== null ? '↩ Revenir à la propriété' : '↩ Revenir à mes propriétés';
+    $('peekreturn').classList.remove('hidden');
+  } else if (inspection !== null) inspectProperty(inspection);
   else if (propertiesOpen) renderProperties(me);
   else if (!$('modalwrap').classList.contains('hidden')) {
     for (const [id, value] of decisionDraft) {
@@ -431,12 +434,13 @@ function render() {
     button('🏛 Mes propriétés', () => {
       inspection = null;
       propertiesOpen = true;
+      propertyPeek = false;
       render();
     }, dock, true);
     if (!state.gameOver) button('🚪 Abandonner', () => {
       if (confirm('Abandonner cette partie ? Tes propriétés seront libérées.')) send('quit');
     }, dock, connected && !busy);
-  } else button('Quitter le plateau', () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-15'; }, dock, true);
+  } else button('Quitter le plateau', () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-16'; }, dock, true);
   if (renderedLogs !== state.logs) {
     history.replaceChildren();
     state.logs.forEach(text => { const line = document.createElement('div'); line.textContent = text; history.appendChild(line); });
