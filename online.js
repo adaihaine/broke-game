@@ -3,9 +3,11 @@ import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/1
 import { initializeFirestore, doc, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 import { createRoomClient, encodeValue, decodeDocument } from './online-sync.js?v=20261123-2';
-import { board } from './online-board.js?v=20261217-3';
-import { createGame, normalizeGame, reduceGame, actor, complete, rent, upgradeCost, saleValue, wealth, round10, familyRules, hasFamily } from './online-engine.js?v=20261217-23';
+import { board } from './online-board.js?v=20261217-31';
+import { createGame, normalizeGame, reduceGame, actor, complete, rent, upgradeCost, saleValue, wealth, round10, familyRules, hasFamily } from './online-engine.js?v=20261217-31';
 
+import { currentRoom, clearOldRoomCache, ROOM_STORAGE_KEY } from "./room-generation.js?v=20261217-31";
+clearOldRoomCache(localStorage);
 const roomId = new URLSearchParams(location.search).get('room');
 const $ = id => document.getElementById(id);
 const money = n => Math.round(n).toLocaleString('fr-FR') + ' €';
@@ -38,7 +40,7 @@ if (roomId) {
   $('board').after($('peekreturn'));
   banner.textContent = 'Connexion au salon ' + roomId + '…';
   $('restart').onclick = () => {
-    const back = () => { location.href = './salon.html?v=20261217-19'; };
+    const back = () => { location.href = './salon.html?v=20261217-31'; };
     if (!state || state.gameOver || state.players[myIndex()]?.bankrupt) back();
     else window.showExitDialog(back, { title: 'Retourner au salon ?', message: 'Tu vas quitter le plateau en cours. Tu pourras rejoindre la partie depuis le salon.', confirmLabel: 'Retour au salon' });
   };
@@ -66,6 +68,7 @@ function showError(error) {
   $('actions').appendChild(line);
 }
 function acceptRoom(data) {
+  if (!currentRoom(data)) { localStorage.removeItem(ROOM_STORAGE_KEY); location.replace("./salon.html?v=20261217-31&expired=1"); return; }
   if (state && (data.gameRevision || 0) < revision) return;
   if (!data.players?.[uid]) {
     connected = false;
@@ -164,6 +167,7 @@ async function initialize() {
   try {
     await runTransaction(db, async tx => {
       const snap = await tx.get(ref), data = snap.data();
+      if (!currentRoom(data)) throw Error("Salon expiré.");
       if (data.gameState) return;
       if (data.host !== uid || data.status !== 'playing') throw Error('La partie doit être lancée par l’hôte.');
       const start = data.startedAt?.toMillis?.() || Date.now();
@@ -183,6 +187,7 @@ async function send(type, payload = {}) {
   busy = true; lastError = null; confirmSale = false; inspection = null; propertiesOpen = false; modalHidden = false; propertyPeek = false; decisionDraft = []; render();
   try {
     await client.publish(action, expectedRevision, data => {
+      if (!currentRoom(data)) throw Error("Salon expiré.");
       let cursor = 0;
       return reduceGame(normalizeGame(data.gameState, data), uid, action, () => tape[cursor++ % tape.length], now);
     });
@@ -192,7 +197,7 @@ async function send(type, payload = {}) {
 const myIndex = () => state.playerIds.indexOf(uid);
 const canAct = () => !busy && connected && !state.gameOver && actor(state) === myIndex();
 function button(label, action, parent = $('actions'), enabled = canAct()) {
-  const b = document.createElement('button'); b.textContent = label; b.disabled = !enabled;
+  const b = document.createElement('button'); window.setGameButtonLabel(b, label); b.disabled = !enabled;
   b.onclick = action; parent.appendChild(b); return b;
 }
 function act(label, type, payload, parent) { return button(label, () => send(type, typeof payload === 'function' ? payload() : payload), parent); }
@@ -421,7 +426,7 @@ function render() {
   if (state.gameOver) {
     const winner = state.winner ?? state.players.map((p, i) => ({ i, w: wealth(state, i) })).filter(x => !state.players[x.i].bankrupt).sort((a, b) => b.w - a.w)[0]?.i;
     $('message').textContent = state.message || '🏆 ' + state.players[winner]?.name + ' gagne !';
-    const returnToLobby = () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-19'; };
+    const returnToLobby = () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261217-31'; };
     button('Retour au salon', returnToLobby, $('actions'), true);
     if (winner !== undefined) window.onlineVictory(winner, returnToLobby);
   } else {
@@ -449,7 +454,7 @@ function render() {
     if (!state.gameOver) button('🚪 Abandonner', () => {
       window.showExitDialog(() => send('quit'), { message: 'Si tu quittes la partie, tes propriétés seront libérées et tu ne pourras plus jouer.' });
     }, dock, connected && !busy);
-  } else button('Quitter le plateau', () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-19'; }, dock, true);
+  } else button('Quitter le plateau', () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261217-31'; }, dock, true);
   if (renderedLogs !== state.logs) {
     history.replaceChildren();
     state.logs.forEach(text => { const line = document.createElement('div'); line.textContent = text; history.appendChild(line); });

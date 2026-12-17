@@ -39,7 +39,7 @@ test('Start bonus on crossing or exact landing', () => {
   assert.equal(act(at(31), 'roll').players[0].cash, 1900);
 });
 test('Tax and loot are shared', () => {
-  const s = act(at(22), 'roll'); assert.equal(s.loot, 100); assert.equal(s.players[0].cash, 1400);
+  const s = act(at(21), 'roll'); assert.equal(s.loot, 100); assert.equal(s.players[0].cash, 1400);
   s.players[0].pos = 7; s.phase = 'roll';
   const next = act(s, 'roll'); assert.equal(next.loot, 0); assert.equal(next.players[0].cash, 1500);
 });
@@ -71,7 +71,7 @@ test('Mandatory debt liquidation resumes the turn', () => {
   const next = act(s, 'sell', { cell: 1 }); assert.equal(next.players[0].cash, 70); assert.equal(next.phase, 'end');
 });
 test('Forced debt sales exclude improvements and repeat until solvent', () => {
-  const s = at(22);
+  const s = at(21);
   s.players[0].cash = 35;
   s.properties[1] = { owner: 0, level: 3 };
   let next = act(s, 'roll');
@@ -83,7 +83,7 @@ test('Forced debt sales exclude improvements and repeat until solvent', () => {
 test('Bankruptcy skips the player without adding their assets to the jackpot', () => {
   const expandedRoom = { ...room, players: { ...room.players, third: { name: 'Troisième' } } };
   const s = createGame(expandedRoom);
-  s.players[0].pos = 22;
+  s.players[0].pos = 21;
   s.players[0].cash = -400;
   s.properties[1].owner = 0;
   const next = act(s, 'roll');
@@ -247,7 +247,7 @@ test('Turbo activates on landing, boosts movement, and expires at Start', () => 
 test('Immunity prevents rent, tax, negative Chance and GAV, until Start', () => {
   const activated = act(at(3), 'roll');
   assert.equal(activated.players[0].immunity, true);
-  for (const pos of [4, 12, 15, 22]) {
+  for (const pos of [4, 12, 15, 21]) {
     const s = at(pos); s.players[0].immunity = true; s.properties[5].owner = 1;
     const next = act(s, 'roll');
     assert.equal(next.players[0].cash, 1500);
@@ -301,10 +301,10 @@ test('Japanese reroll is optional, definitive, and resets at next Start',()=>{
  n.phase='roll';n.pending=null;n.players[0].pos=31;n=act(n,'roll');assert.equal(n.players[0].rerollUsed,false);assert.equal(n.phase,'end');
 });
 test('Istanbul sale at 130% including improvements; loss of family disables bonus',()=>{
- let s=ownFamily(fresh(),[21,22,1]);s.properties[1].level=1;
+ let s=ownFamily(fresh(),[21,23,1]);s.properties[1].level=1;
  let n=act(s,'sell',{cell:1});assert.equal(n.players[0].cash,1773);
  n=act(n,'sell',{cell:21});assert.equal(n.players[0].cash,2332);
- n=act(n,'sell',{cell:22});assert.equal(n.players[0].cash,2652);
+ n=act(n,'sell',{cell:23});assert.equal(n.players[0].cash,2652);
 });
 test('New York success thresholds and Athens rent reduction',()=>{
  let s=ownFamily(at(24,'rob'),[25,26,27]);s.pending={type:'rob',actor:0};s.properties[5].owner=1;

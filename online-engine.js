@@ -1,4 +1,4 @@
-import { board, rentRate } from './online-board.js?v=20261217-3';
+import { board, rentRate } from './online-board.js?v=20261217-31';
 
 export const round10 = n => Math.round(n / 10) * 10;
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -125,7 +125,7 @@ export function createGame(room, now = Date.now()) {
   const playerIds = Object.keys(room.players).sort();
   require(playerIds.length >= 2 && playerIds.length <= 4, 'Il faut 2 à 4 joueurs.');
   return {
-    version: 2, playerIds, players: playerIds.map(id => ({ name: room.players[id].name, cash: 1500, pos: 0, jail: 0, bankrupt: false, thirdPillar: null, turbo:false, immunity:false, rerollUsed:false })),
+    version: 2, boardLayout: 2, playerIds, players: playerIds.map(id => ({ name: room.players[id].name, cash: 1500, pos: 0, jail: 0, bankrupt: false, thirdPillar: null, turbo:false, immunity:false, rerollUsed:false })),
     properties: board.map(() => ({ owner: -1, level: 0 })), current: 0, phase: 'roll',
     roll: 0, loot: 0, extraTurn: false, goal: room.goal || 3000,
     deadline: room.duration ? now + room.duration * 60000 : 0, gameOver: false,
@@ -146,6 +146,17 @@ export function normalizeGame(state, room) {
     else if (!['roll', 'end', 'gameover'].includes(s.phase)) {
       s.pending = null; s.phase = 'end'; s.message = 'Tour repris après reconnexion.';
     } else s.pending = null;
+  }
+  // Older rooms stored Mosquée bleue at 22. Preserve its owner, level and
+  // any pending negotiation when switching to the new board arrangement.
+  if (s.boardLayout !== 2) {
+    const swap = i => i === 22 ? 23 : i === 23 ? 22 : i;
+    [s.properties[22], s.properties[23]] = [s.properties[23], s.properties[22]];
+    for (const p of s.players) p.pos = swap(p.pos);
+    if (s.pending && Number.isInteger(s.pending.cell)) s.pending.cell = swap(s.pending.cell);
+    for (const offer of s.pending?.offers || []) offer.cell = swap(offer.cell);
+    s.animation = null; // A historical movement cannot replay against a changed board.
+    s.boardLayout = 2;
   }
   return s;
 }

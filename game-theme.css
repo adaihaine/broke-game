@@ -1,0 +1,90 @@
+/* BROKE! — the same brand language as the home, local and online menus. */
+body:has(#game:not(.hidden)){
+  min-height:100vh;background:radial-gradient(ellipse at 50% 12%,#1d2c49 0,#101725 38%,#0d121c 72%);
+}
+body:has(#game:not(.hidden)) header{
+  background:linear-gradient(115deg,#182339e8,#142033b5);border-bottom:1px solid #53607855;
+}
+body:has(#game:not(.hidden)) header .game-wordmark,
+#board .center .game-wordmark{
+  font-family:Impact,"Arial Black",Arial,system-ui,sans-serif!important;
+  font-style:italic!important;font-weight:1000!important;font-stretch:condensed;
+  line-height:1.04!important;letter-spacing:-.065em!important;color:#ffda61!important;
+  text-shadow:none!important;transform:rotate(-3deg) skew(-4deg)!important;
+  filter:drop-shadow(0 6px 15px #fbc84b23);white-space:nowrap;
+}
+body:has(#game:not(.hidden)) header .game-wordmark{
+  font-size:clamp(23px,6.8vw,42px)!important;margin:3px 4px 5px;
+  transform-origin:left center!important;
+}
+#board .center .game-wordmark{
+  font-size:clamp(30px,12.1cqw,112px)!important;margin:0 0 5px;
+}
+body:has(#game:not(.hidden)) header #sound-toggle,
+body:has(#game:not(.hidden)) header #restart{
+  background:#202b40;border:1px solid #48546b;border-radius:20px;box-shadow:none;
+  color:#f5f6fc;
+}
+#game .player{
+  background:linear-gradient(145deg,#19273c,#141e2e);border-color:#46566e;
+  box-shadow:0 8px 18px #0002,inset 0 1px 0 #ffffff08;
+}
+#game .player.active{
+  border-color:#ffdb65;box-shadow:0 0 12px #ffda6114,inset 0 0 15px #ffda6108;
+}
+#board{
+  background:linear-gradient(145deg,#45536d,#263149);
+  box-shadow:inset 0 0 0 1px #8390a740,0 6px 0 #101827,0 13px 22px #0003;
+}
+#board .center{
+  background:radial-gradient(ellipse at 50% 21%,#253b59 0,#192a43 38%,#111b2c 80%);
+}
+#board .cell.owned-clickable{background:linear-gradient(160deg,#1c2a41,#131d2e)}
+#board .cell.special{
+  background-image:linear-gradient(150deg,#ffffff22,transparent 55%,#00000022);
+  box-shadow:inset 0 0 0 1px #ffffff18;
+}
+#board .cell.special[data-cell-index="2"]{
+  box-shadow:inset 0 0 0 2px #31f2a0,0 0 10px #00ffb44d;
+}
+#board .cell.special[data-cell-index="8"]{box-shadow:inset 0 0 0 2px #ffda61}
+#board .cell.special>.name{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(1px,.55cqw,4px);max-height:none;flex-shrink:0;line-height:1.08!important;
+}
+#board .cell.special>.name::first-line{font-size:inherit!important}
+.game-symbol{
+  position:relative;display:inline-grid;place-items:center;isolation:isolate;
+  width:clamp(12px,4.7cqw,34px);height:clamp(12px,4.7cqw,34px);
+  font-size:clamp(11px,3.8cqw,28px);line-height:1;flex:none;
+}
+#board .cell[data-cell-index="8"] .game-symbol{height:clamp(10px,3.2cqw,26px)}
+.game-symbol .home-cash,.game-symbol .home-contract,.game-symbol .home-robber,.game-symbol .home-die{
+  left:50%;top:50%;width:78%;margin:0;animation:none!important;
+  transform:translate(-50%,-50%) rotate(-10deg);
+  box-shadow:0 1px 0 #0005,0 2px 3px #0006;
+}
+.game-symbol .home-cash{width:93%;box-shadow:0 1px 0 #526c50,0 2px 0 #b0c49c,0 3px 2px #0005}
+.game-symbol .home-cash-euro{font-size:.46em}
+.game-symbol .home-cash-band{box-shadow:inset 1px 0 #fff7cf,0 1px #b59757}
+.game-symbol .home-contract{width:65%;transform:translate(-50%,-50%) rotate(9deg)}
+.game-symbol .home-contract-sign{font-size:.25em}
+.game-symbol .home-contract-seal{border-width:.5px;box-shadow:none}
+.game-symbol .home-robber{width:76%;border-color:#92a3bb;transform:translate(-50%,-50%) rotate(-7deg);border-width:1px}
+.game-symbol .home-die{width:75%;padding:12%;transform:translate(-50%,-50%) rotate(10deg);box-shadow:1px 2px 0 #778499,0 3px 4px #0004}
+#board #jackpot{background:linear-gradient(145deg,#202f46,#111d30);border-color:#526885}
+#actions button:not(.secondary){
+  background:linear-gradient(145deg,#ffe38c,#ffd45b);border:1px solid #ffe7a2;
+  box-shadow:0 3px 0 #9e7938,0 6px 12px #0003;color:#142033;
+}
+#actions .roll-brand-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.2}
+#actions .roll-brand-button .game-symbol{width:1.5em;height:1.5em;font-size:inherit}
+#game .property-dock button{
+  background:linear-gradient(145deg,#23334e,#18243a);border:1px solid #47617c;box-shadow:0 5px 12px #0002;
+}
+@media(max-width:480px){
+  #board .cell.special>.name{gap:1px;font-size:clamp(6px,1.65cqw,9px)!important}
+  #board .cell.special .game-symbol{height:clamp(10px,3.8cqw,18px);width:clamp(11px,4.3cqw,19px)}
+  #board .cell[data-cell-index="8"] .game-symbol{height:clamp(8px,2.9cqw,14px)}
+  #board .cell[data-cell-index="8"] .loot-amount{margin-top:0}
+}
