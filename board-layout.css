@@ -1,0 +1,33 @@
+/* Consistent property layout: rent and purchase price always have their own rows. */
+#board{container-type:inline-size}
+#board>.cell.owned-clickable,.online-room #board>.cell.owned-clickable{
+  display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) max-content max-content;
+  align-items:center;justify-items:center;align-content:stretch;justify-content:stretch;
+  gap:0!important;min-width:0;min-height:0;padding-left:1px!important;padding-right:1px!important;
+  padding-bottom:1px!important;text-align:center;overflow:hidden;
+}
+#board>.cell.owned-clickable>.name,.online-room #board>.cell.owned-clickable>.name{
+  display:block;grid-row:1;align-self:center;max-width:100%;min-width:0;max-height:100%;min-height:0;
+  font-size:clamp(5.5px,1.42cqw,12px)!important;font-weight:750!important;line-height:1.04!important;
+  white-space:normal;overflow-wrap:anywhere;word-break:normal;text-align:center;
+}
+#board>.cell.owned-clickable>.price,#board>.cell.owned-clickable>.cost,.online-room #board>.cell.owned-clickable>.price,.online-room #board>.cell.owned-clickable>.cost{
+  display:block;max-width:100%;min-width:0;font-size:clamp(5px,1.32cqw,11px)!important;line-height:1.12!important;
+  white-space:nowrap;overflow:visible;text-align:center;align-self:center;margin:0;
+}
+#board>.cell.owned-clickable>.price{grid-row:2;color:#d8deeb!important;font-weight:700}
+#board>.cell.owned-clickable>.cost{grid-row:3;color:#ffdb63!important;font-weight:850}
+#board>.cell.owned-clickable .cell-markers{display:contents!important}
+#board>.cell.owned-clickable .tokens{position:absolute!important;bottom:1px;left:1px}
+#board>.cell.owned-clickable .cell-status{position:absolute;top:1px;left:1px;z-index:3;font-size:clamp(4px,1cqw,8px);line-height:1;color:#ffe37b;text-shadow:0 1px 2px #111;pointer-events:none}
+#board>.cell.special>.name,.online-room #board>.cell.special>.name{max-width:100%;font-size:clamp(6px,1.65cqw,14px)!important;line-height:1.12!important;overflow-wrap:anywhere}
+@media(max-width:480px){
+  body:not(.online-room) #board{min-height:397px}
+  #board>.cell[data-family]:not([data-family="ch"]),.online-room #board>.cell[data-family]:not([data-family="ch"]){--flag-band:7px}
+  #board>.cell.swiss-family,.online-room #board>.cell.swiss-family{--swiss-band-h:7px}
+  #board>.cell.swiss-family::after{background-size:2px 6px,6px 2px}
+  #board>.cell.owned-clickable>.name,.online-room #board>.cell.owned-clickable>.name{font-size:clamp(5.4px,1.42cqw,7px)!important}
+}
+
+/* Let the full rent amount fit even on 320px-wide phones. */
+#board>.cell.owned-clickable>.cost,.online-room #board>.cell.owned-clickable>.cost{font-size:clamp(4px,1.25cqw,11px)!important;letter-spacing:-.04px}
