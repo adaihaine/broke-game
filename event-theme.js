@@ -1,0 +1,53 @@
+/* Shared visual layer: it never changes a decision, point total or turn timer. */
+function eventThemeFor(title) {
+  const clean = String(title).replace(/^[^\p{L}]+/u, '');
+  if (/^(Deal$|Rachat|Offre de rachat|Réponse du propriétaire|Contre-offre|Décision de l’acheteur|Échange|Proposition|Offres reçues|Proposer une propriété contre|Choisir une offre d’échange)/i.test(clean)) return 'deal';
+  if (/^(Braquage|Choisir un braquage|Céder \d+ propriété)/i.test(clean)) return 'rob';
+  if (/^Garde à vue/i.test(clean)) return 'jail';
+  if (/^Casino/i.test(clean)) return 'casino';
+  if (/^(Roue de la chance|Résultat$)/i.test(clean) && /🎡/.test(title)) return 'wheel';
+  if (/^Turbo/i.test(clean)) return 'turbo';
+  if (/^Immunité/i.test(clean)) return 'immunity';
+  return '';
+}
+function eventArt(type) {
+  if(type==='chance') return '<span class="event-chance-card" aria-hidden="true"><span>♣</span></span>';
+  if(type==='tax') return '<span class="event-tax-art" aria-hidden="true">'+boardSymbol('loot')+'<b>−</b></span>';
+  return boardSymbol(type);
+}
+function themeEventModal(el,title) {
+  const type=eventThemeFor(title);
+  el.classList.toggle('event-modal',Boolean(type));
+  if(!type){delete el.dataset.eventTheme;delete el.dataset.eventMenu;return;}
+  el.dataset.eventTheme=type;
+  if(/^(🤝 Deal|🥷 Choisir un braquage)$/.test(title))el.dataset.eventMenu='true';else delete el.dataset.eventMenu;
+  const heading=el.querySelector('h2');if(!heading)return;
+  const label=String(title).replace(/^[^\p{L}]+/u,'');
+  const icon=document.createElement('span');icon.className='event-heading-icon';icon.innerHTML=eventArt(type);
+  const copy=document.createElement('span');copy.textContent=label;
+  heading.replaceChildren(icon,copy);
+}
+function themeEventAction(button,label) {
+  if(!label)return;
+  if(/^(Retour|Fermer|Annuler|Passer|Refuser|Tout refuser|Ne pas jouer|Rester en GAV)/i.test(label))button.classList.add('event-secondary');
+  else if(/^(Accepter|Confirmer)/i.test(label))button.classList.add('event-accept');
+  // Keep the original label intact for accessible names and automated players.
+  if(/^(💶 Rachat de propriété|🔁 Échange de propriétés|💶 Braquage d’argent|🏛️ Braquage de propriété)/.test(label))button.classList.add('event-option');
+}
+function showCaseFeedback(type,amount,caption='') {
+  const center=document.querySelector('#board .center');
+  const labels={start:'Départ',loot:'Butin',tax:'Taxe',chance:'Chance',rob:'Braquage',jail:'Garde à vue'};
+  if(!center||!labels[type])return;
+  center.querySelectorAll('.case-feedback').forEach(el=>el.remove());
+  const el=document.createElement('div');el.className='case-feedback';el.dataset.eventTheme=type;
+  el.dataset.result=amount<0?'negative':amount>0?'positive':'neutral';
+  el.setAttribute('role','status');
+  el.innerHTML='<div class="case-feedback-icon">'+eventArt(type)+'</div><strong class="case-feedback-title"></strong><strong class="case-feedback-amount"></strong><span class="case-feedback-caption"></span>';
+  el.querySelector('.case-feedback-title').textContent=labels[type];
+  const value=el.querySelector('.case-feedback-amount');
+  value.textContent=Number.isFinite(amount)?(amount>0?'+':amount<0?'−':'')+Math.abs(amount).toLocaleString('fr-FR')+' €':'';
+  value.hidden=!Number.isFinite(amount);
+  el.querySelector('.case-feedback-caption').textContent=caption;
+  center.appendChild(el);
+  setTimeout(()=>el.remove(),2300);
+}

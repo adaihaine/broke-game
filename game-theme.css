@@ -88,3 +88,4 @@ body:has(#game:not(.hidden)) header #restart{
   #board .cell[data-cell-index="8"] .game-symbol{height:clamp(8px,2.9cqw,14px)}
   #board .cell[data-cell-index="8"] .loot-amount{margin-top:0}
 }
+#board .cell.special[data-cell-index="2"]{background:linear-gradient(145deg,#009b72,#006e57)}

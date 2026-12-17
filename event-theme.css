@@ -1,0 +1,77 @@
+/* Shared modal treatment for special cases. Keep board and property details intact. */
+.event-modal[data-event-theme="deal"]{--event-accent:#70c8ff;--event-tint:#1d4568}
+.event-modal[data-event-theme="rob"],.case-feedback[data-event-theme="rob"]{--event-accent:#ff7380;--event-tint:#5b2438}
+.event-modal[data-event-theme="jail"],.case-feedback[data-event-theme="jail"]{--event-accent:#aebfd8;--event-tint:#34445b}
+.event-modal[data-event-theme="casino"]{--event-accent:#d3afff;--event-tint:#48305f}
+.event-modal[data-event-theme="wheel"]{--event-accent:#6de0a1;--event-tint:#194b40}
+.event-modal[data-event-theme="turbo"]{--event-accent:#ffc16d;--event-tint:#613a1c}
+.event-modal[data-event-theme="immunity"]{--event-accent:#70c8ff;--event-tint:#1e426b}
+#modal.event-modal:not(.reward-popup):not(.wheel-popup),#case-rules-overlay .event-modal{
+  background:radial-gradient(ellipse at 12% 0%,var(--event-tint),transparent 52%),linear-gradient(145deg,#19273c,#111b2c)!important;
+  border:1px solid var(--event-accent)!important;box-shadow:0 12px 48px #0009,inset 0 1px 0 #ffffff17!important;
+  border-radius:20px!important;padding:18px!important;max-width:460px;
+}
+.event-modal h2{display:flex;align-items:center;gap:12px;line-height:1.15!important;letter-spacing:-.025em;font-size:clamp(22px,6vw,29px)!important;color:var(--event-accent)!important;margin:0 0 14px!important;padding:0 0 12px;border-bottom:1px solid #6c84944a;text-align:left!important}
+.event-heading-icon{width:48px;height:48px;display:grid;place-items:center;flex:none;border:1px solid var(--event-accent);background:var(--event-tint);border-radius:13px}
+.event-heading-icon .game-symbol{width:36px;height:36px;font-size:27px}
+.event-modal>div:not(#modalactions){font-size:clamp(13px,3.8vw,16px);line-height:1.5;color:#e0e8f4}
+.event-modal>div p{margin:0 0 8px}
+.event-modal .offer-label,.event-modal label{display:block;color:#cad8ec;font-size:13px;font-weight:700;margin:14px 0 4px}
+.event-modal input[type="number"]{font-size:18px!important;font-weight:750;color:#ffda61!important;background:#101a2b!important;border:1px solid #526985!important;border-radius:11px!important;min-height:44px;width:100%;margin:6px 0 0!important;padding:10px 12px!important}
+#modal.event-modal:not(.wheel-popup):not(.reward-popup) #modalactions:not(:has(>.property-choice)){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:14px 0 0}
+#modal.event-modal:not(.wheel-popup):not(.reward-popup) #modalactions>button:not(.property-choice):not(.casino-bet){
+  background:linear-gradient(145deg,#ffe38c,#ffd45b)!important;border:1px solid #ffe7a2!important;
+  color:#142033!important;border-radius:11px!important;min-height:44px!important;padding:11px 8px!important;
+  font-size:clamp(12px,3.7vw,15px)!important;line-height:1.25!important;box-shadow:none!important;
+}
+#modal.event-modal #modalactions>button.event-secondary:not(.property-choice){background:#1b2b42!important;color:#d9e5f7!important;border:1px solid #49617e!important}
+#modal.event-modal #modalactions>button.event-accept:not(.property-choice){background:#1e7a54!important;color:#fff!important;border:1px solid #69d6a0!important}
+#modal.event-modal:not(.wheel-popup):not(.reward-popup) #modalactions>button:not(.property-choice):not(.casino-bet):last-child:nth-child(odd){grid-column:1/-1}
+#modal.event-modal[data-event-menu="true"]:not(.wheel-popup):not(.reward-popup) #modalactions:not(:has(>.property-choice)){grid-template-columns:1fr!important}
+#modal.event-modal[data-event-menu="true"] #modalactions>.event-option{min-height:56px!important;text-align:left;padding:13px 15px!important;background:linear-gradient(110deg,var(--event-tint),#1a2639)!important;color:#f2f6ff!important;border:1px solid var(--event-accent)!important;box-shadow:inset 3px 0 var(--event-accent)!important}
+#modal.event-modal:not(.wheel-popup):not(.reward-popup) .view-board-btn{
+  margin:12px auto 0!important;position:static!important;width:100%!important;min-height:44px!important;
+  background:#24354d!important;color:#e4edf9!important;border:1px solid #526985!important;border-radius:11px!important;
+  font-size:13px!important;box-shadow:none!important;
+}
+/* Compact property choices everywhere (Deal, Braquage, and management). */
+#modal #modalactions:has(>.property-choice){grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;gap:8px!important;margin:14px 0 0}
+#modal #modalactions>.property-choice[data-family]{
+  aspect-ratio:auto!important;height:82px!important;min-height:82px!important;
+  padding:15px 19px 7px!important;--flag-band:8px;
+  background:linear-gradient(150deg,#1d2e47,#111b2d)!important;border:1.5px solid var(--tile-family)!important;border-top:0!important;
+  border-radius:10px!important;gap:3px!important;box-shadow:0 3px 7px #0003!important;
+}
+#modal #modalactions>.property-choice .property-choice-index{position:absolute;left:5px;top:11px;font-size:9px;white-space:nowrap}
+#modal #modalactions>.property-choice .property-choice-owner{position:absolute;right:5px;top:10px;font-size:11px;line-height:1.2}
+#modal #modalactions>.property-choice .property-choice-name{font-size:clamp(10px,2.9vw,13px)!important;line-height:1.12!important;-webkit-line-clamp:3;max-width:100%;overflow-wrap:normal;word-break:normal}
+#modal #modalactions>.property-choice .property-choice-price{font-size:clamp(11px,3.1vw,14px)!important;line-height:1.1!important}
+#modal #modalactions:has(>.property-choice)>button:not(.property-choice){grid-column:1/-1;min-height:44px!important;padding:9px!important}
+#modal:has(#modalactions>.property-choice) .view-board-btn{position:static!important;margin-top:12px!important}
+@media(min-width:650px){#modal #modalactions>.property-choice[data-family]{height:86px!important;min-height:86px!important}}
+/* Non-blocking, amount-aware feedback, independent of game progression. */
+.case-feedback{
+  --event-accent:#ffda61;--event-tint:#31455b;position:absolute;inset:0;z-index:18;border-radius:inherit;
+  pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;
+  text-align:center;background:radial-gradient(ellipse at 50% 45%,var(--event-tint),#101a2b 82%);
+  box-shadow:inset 0 0 0 2px var(--event-accent);padding:10px;overflow:hidden;
+  animation:case-feedback-reveal 2.3s ease both;
+}
+.case-feedback[data-result="positive"]{--event-accent:#80e7b0;--event-tint:#1f5141}
+.case-feedback[data-result="negative"]{--event-accent:#ff778b;--event-tint:#602d42}
+.case-feedback[data-event-theme="start"]{--event-accent:#ffda61;--event-tint:#5b4727}
+.case-feedback-icon{position:relative;width:clamp(46px,16vw,100px);height:clamp(48px,17vw,105px);display:grid;place-items:center;animation:event-icon-pop .45s ease-out both}
+.case-feedback-icon .game-symbol{width:100%;height:100%;font-size:clamp(30px,12vw,70px)}
+.case-feedback-title{font-size:clamp(18px,5vw,36px);color:var(--event-accent);text-transform:uppercase;letter-spacing:.04em}
+.case-feedback-amount{font-size:clamp(30px,10vw,76px);line-height:1.05;font-weight:1000;font-style:italic;letter-spacing:-.05em;color:var(--event-accent);text-shadow:0 2px 16px #0006}
+.case-feedback-caption{font-size:clamp(11px,3.3vw,17px);font-weight:700;color:#e0e9fa;max-width:90%;overflow-wrap:anywhere}
+.event-chance-card{display:grid;place-items:center;width:66%;height:86%;transform:rotate(-9deg);border-radius:12%;border:2px solid #a6eccc;background:linear-gradient(145deg,#e1f8d8,#70bf94);box-shadow:4px 4px 0 #2b795a,0 6px 15px #0005;color:#206345;font-size:clamp(28px,10vw,60px);font-weight:900}
+.event-tax-art{position:relative;width:100%;height:100%;display:grid;place-items:center}
+.event-tax-art b{position:absolute;right:3%;bottom:3%;color:#fff;background:#b7394d;border:1px solid #ff9aab;border-radius:50%;width:32%;aspect-ratio:1;display:grid;place-items:center;line-height:1;font-size:clamp(12px,4vw,25px)}
+@keyframes case-feedback-reveal{0%{opacity:0}10%,85%{opacity:1}100%{opacity:0}}
+@keyframes event-icon-pop{from{transform:scale(.6) rotate(-8deg);opacity:0}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.case-feedback,.case-feedback-icon{animation:none}}
+#board .cell.special .event-chance-card{font-size:.85em;border-width:1px;box-shadow:1px 1px 0 #2b795a;border-radius:20%}
+#board .cell.special .event-tax-art .game-symbol{width:100%;height:100%;font-size:inherit}
+#board .cell.special .event-tax-art b{font-size:.7em}
+@media(max-width:350px){#modal #modalactions>.property-choice[data-family]{padding-left:12px!important;padding-right:12px!important;height:90px!important;min-height:90px!important}}

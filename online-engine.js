@@ -78,6 +78,7 @@ const others = s => s.properties.map((p, i) => p.owner >= 0 && p.owner !== s.cur
 const eligibleRobbery = s => others(s).filter(i => !complete(s, i));
 function swissComplete(s, player) { const ids=board.filter(c=>c.type==='ch').map(c=>c.i); return ids.length===2 && ids.every(i=>s.properties[i].owner===player); }
 function advanceThirdPillar(s, p) { if(!p.thirdPillar)return; if(--p.thirdPillar.remaining===0){const amount=p.thirdPillar.amount*2;p.thirdPillar=null;p.cash+=amount;record(s, '🇨🇭 '+p.name+' récupère '+amount+' € de son troisième pilier !');} }
+function feedback(s,type,amount,caption){s.lastAction.caseFeedback={type,amount,caption};}
 function land(s, random, exactStart=false) {
   const p = s.players[s.current], i = p.pos, cell = board[i], property = s.properties[i];
   record(s, p.name + ' arrive sur ' + cell.name + '.');
@@ -92,21 +93,21 @@ function land(s, random, exactStart=false) {
     finish(s, property.owner === -1); return;
   }
   switch (cell.type) {
-    case 'start': break;
+    case 'start': if(exactStart)feedback(s,'start',400+(hasFamily(s,s.current,'par')?100:0),'Bonus de départ crédité');break;
     case 'turbo': p.turbo=true; record(s,'⚡ Turbo : +3 à chaque lancer jusqu’au Départ.');break;
     case 'immunity': p.immunity=true; record(s,'🛡️ Immunité active jusqu’au Départ.');break;
-    case 'loot': {const amount=s.loot, bonus=Math.round(amount*.25); p.cash+=amount; s.players.forEach((q,j)=>{if(hasFamily(s,j,'egy'))q.cash+=bonus;}); record(s,'💰 Butin récupéré : '+(amount+(hasFamily(s,s.current,'egy')?bonus:0))+' €.'+(bonus&&s.players.some((q,j)=>j!==s.current&&hasFamily(s,j,'egy'))?' 🇪🇬 Bonus Égypte : '+bonus+' €.':''));s.loot=0;break;}
+    case 'loot': {const amount=s.loot, bonus=Math.round(amount*.25); p.cash+=amount; s.players.forEach((q,j)=>{if(hasFamily(s,j,'egy'))q.cash+=bonus;}); record(s,'💰 Butin récupéré : '+(amount+(hasFamily(s,s.current,'egy')?bonus:0))+' €.'+(bonus&&s.players.some((q,j)=>j!==s.current&&hasFamily(s,j,'egy'))?' 🇪🇬 Bonus Égypte : '+bonus+' €.':''));feedback(s,'loot',amount+(hasFamily(s,s.current,'egy')?bonus:0),amount?'Cagnotte récupérée':'Cagnotte vide');s.loot=0;break;}
     case 'bonus': p.cash += 150; break;
-    case 'tax': if(p.immunity){record(s,'🛡️ Immunité : taxe annulée.');break;} charge(s, 100); record(s, 'Taxe : 100 € versés au Butin.'); settleDebt(s); return;
+    case 'tax': if(p.immunity){feedback(s,'tax',0,'Taxe annulée · Immunité');record(s,'🛡️ Immunité : taxe annulée.');break;} feedback(s,'tax',-100,'Versés à la cagnotte');charge(s, 100); record(s, 'Taxe : 100 € versés au Butin.'); settleDebt(s); return;
     case 'chance': {
       const amount = chanceGain(s,[-150, -100, 100, 150, 200][draw(random, 5)]);
-      if(amount<0 && p.immunity){record(s,'🛡️ Immunité : perte Chance annulée.');finish(s);return;} if (amount < 0) charge(s, -amount); else p.cash += amount;
+      if(amount<0 && p.immunity){feedback(s,'chance',0,'Perte annulée · Immunité');record(s,'🛡️ Immunité : perte Chance annulée.');finish(s);return;} feedback(s,'chance',amount,amount<0?'Versés à la cagnotte':'Bonne nouvelle !');if (amount < 0) charge(s, -amount); else p.cash += amount;
       record(s, '🍀 Chance : ' + amount + ' €.');
       if (amount < 0) settleDebt(s); else finish(s);
       return;
     }
     case 'jail':
-      if(p.immunity){record(s,'🛡️ Immunité : GAV évitée.');break;}
+      if(p.immunity){feedback(s,'jail',null,'GAV évitée · Immunité');record(s,'🛡️ Immunité : GAV évitée.');break;}
       p.jail = 3;
       decision(s, 'jail-choice', { bail: 300, resume: 'end' }); return;
     case 'wheel': decision(s, 'wheel'); return;
@@ -254,11 +255,11 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
       p.pos = destinations[draw(random, destinations.length)].i; land(s, random);
     } else if (prize === 2) {
       const amount = chanceGain(s,[-150, -100, 100, 150, 200][draw(random, 5)]);
-      if (amount < 0 && p.immunity) {record(s,'🛡️ Immunité : perte Chance annulée.');finish(s);} else {if (amount < 0) charge(s, -amount); else p.cash += amount;
+      if (amount < 0 && p.immunity) {feedback(s,'chance',0,'Perte annulée · Immunité');record(s,'🛡️ Immunité : perte Chance annulée.');finish(s);} else {feedback(s,'chance',amount,amount<0?'Versés à la cagnotte':'Bonne nouvelle !');if (amount < 0) charge(s, -amount); else p.cash += amount;
       record(s, '🎡 Chance : ' + amount + ' €.');
       if (amount < 0) settleDebt(s); else finish(s);}
     } else if (prize === 3) {
-      if(p.immunity){record(s,'🛡️ Immunité : GAV évitée.');finish(s);}else{jail(s, 2); record(s, '🎡 Deux tours en GAV.'); finish(s);}
+      if(p.immunity){feedback(s,'jail',null,'GAV évitée · Immunité');record(s,'🛡️ Immunité : GAV évitée.');finish(s);}else{jail(s, 2); record(s, '🎡 Deux tours en GAV.'); finish(s);}
     } else {
       const amount = chanceGain(s,[50, 0, 0, 0, 100, -50][prize]);
       if(amount<0 && p.immunity){record(s,'🛡️ Immunité : perte annulée.');finish(s);}else{if (amount < 0) charge(s, -amount); else p.cash += amount;
@@ -282,9 +283,9 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
     if (random() < robberyChance(s,player,action.type==='rob-property')) {
       if (action.type === 'rob-cash') {
         const amount = Math.min(400, Math.max(0, s.players[victim].cash));
-        p.cash += amount; s.players[victim].cash -= amount;
+        p.cash += amount; s.players[victim].cash -= amount;feedback(s,'rob',amount,'Braquage réussi !');
         record(s, '🥷 Braquage réussi : ' + amount + ' €.');
-      } else { property.owner = player; record(s, '🥷 ' + cell.name + ' volé !'); }
+      } else { property.owner = player;feedback(s,'rob',null,'Braquage réussi !');record(s, '🥷 ' + cell.name + ' volé !'); }
       finish(s);
     } else {
       const turns = action.type === 'rob-property' ? 2 : 1;
@@ -293,7 +294,7 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
       else {
         const due = Math.max(100, round10(Math.max(0, p.cash) * .1));
         if (p.cash < due && owned(s, player).length) decision(s, 'rob-penalty', { victim, remaining: 1 });
-        else { charge(s, due, victim); finish(s); }
+        else { charge(s, due, victim);feedback(s,'rob',-due,'Braquage raté · 1 tour de GAV');finish(s); }
       }
     }
   } else if (action.type === 'cede') {
