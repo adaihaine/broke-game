@@ -1,0 +1,95 @@
+/* BROKE! — shared visual identity for the launch, local setup and private rooms. */
+.home-intro{text-align:center;isolation:isolate;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:0;padding:22px 12px 12px;overflow:visible;border:0;border-radius:0;background:none;box-shadow:none;margin-bottom:25px}
+.home-brand-copy{position:relative;z-index:2;width:100%;padding:0 7px}
+#home-brand,.menu-wordmark{font-family:Impact,"Arial Black",Arial,system-ui,sans-serif;font-style:italic;font-size:clamp(54px,19.5vw,120px);font-weight:1000;font-stretch:condensed;line-height:1.04;letter-spacing:-.065em;color:#ffda61;text-shadow:none;transform:rotate(-3deg) skew(-4deg);margin:0 auto 8px;white-space:nowrap;filter:drop-shadow(0 6px 15px #fbc84b23)}
+.home-brand-copy p{font-size:clamp(14px,4vw,20px);color:#e0e7f2;line-height:1.4;margin:0 auto;letter-spacing:.015em;font-weight:650}
+.home-art{position:relative;width:min(100%,350px);height:clamp(125px,39vw,184px);margin-top:5px;pointer-events:none;isolation:isolate}
+.home-art::before{content:"";position:absolute;inset:-22% 0 -16%;z-index:-1;background:radial-gradient(ellipse at 50% 52%,#35578355 0%,#233d6230 37%,transparent 72%);pointer-events:none}
+.home-orbit{position:absolute;width:86%;height:64%;top:32%;left:7%;border-radius:50%;border:1px solid #7da8d23b;transform:rotate(-11deg);box-shadow:0 0 28px #466c9833,inset 0 0 28px #466c9833}
+.home-mini-board{position:absolute;left:50%;top:48%;width:clamp(112px,39vw,196px);aspect-ratio:1;border:3px solid #8390a7;border-radius:14px;padding:5px;background:#45536d;transform:translate(-50%,-50%) rotate(-12deg) perspective(480px) rotateX(38deg);display:grid;grid-template:repeat(4,1fr)/repeat(4,1fr);gap:3px;box-shadow:0 7px 0 #263149,0 13px 15px #02071188}
+.home-mini-board i{display:block;border-radius:4px;background:#18263c;border-top:5px solid var(--tile,#ffd95e);min-width:0;min-height:0;box-shadow:inset 0 1px 2px #fff1}
+.home-mini-board b{grid-area:2/2/4/4;display:grid;place-items:center;border-radius:6px;background:radial-gradient(#253c59,#101c2d);font-size:24px;color:#ffda61;box-shadow:inset 0 0 0 1px #6c86a344}
+.home-mini-board b span{transform:rotate(10deg)}
+.home-mini-board i:nth-of-type(5){grid-area:2/4}.home-mini-board i:nth-of-type(6){grid-area:3/4}.home-mini-board i:nth-of-type(7){grid-area:4/4}.home-mini-board i:nth-of-type(8){grid-area:4/3}.home-mini-board i:nth-of-type(9){grid-area:4/2}.home-mini-board i:nth-of-type(10){grid-area:4/1}.home-mini-board i:nth-of-type(11){grid-area:3/1}.home-mini-board i:nth-of-type(12){grid-area:2/1}
+/* Four symbols for the game's actions: money, signed deal, robbery and dice. */
+.home-die{position:absolute;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);left:69%;top:38%;width:19%;padding:4%;border-radius:19%;background:linear-gradient(145deg,#fff,#d5e0ec);box-shadow:2px 6px 0 #778499,0 10px 18px #0008;aspect-ratio:1;transform:rotate(17deg)}
+.home-die i{width:63%;aspect-ratio:1;background:#202a3c;border-radius:50%;align-self:center;justify-self:center}
+.home-die i:nth-child(1){grid-area:1/1}
+.home-die i:nth-child(2){grid-area:1/3}
+.home-die i:nth-child(3){grid-area:2/2}
+.home-die i:nth-child(4){grid-area:3/1}
+.home-die i:nth-child(5){grid-area:3/3}
+/* A stylised stack of in-game banknotes, with layered paper and a gold band. */
+.home-cash{position:absolute;left:7%;top:49%;width:24%;aspect-ratio:1.75;transform:rotate(-15deg);border-radius:8%;border:1px solid #d5efc0;background:linear-gradient(140deg,#dcefc3,#8fbd83 60%,#6e9a6b);box-shadow:0 2px 0 #738e67,0 3px 0 #dce5bc,0 5px 0 #63835f,0 6px 0 #cbd9b2,0 8px 0 #4b6c4a,0 13px 15px #0007;color:#416846}
+.home-cash::before{content:"";position:absolute;inset:10%;border:1px solid #5b885f;border-radius:6%;box-shadow:inset 0 0 0 2px #cce5bd44;background:repeating-linear-gradient(45deg,transparent 0 4px,#638c6217 5px 6px)}
+.home-cash-euro{position:absolute;left:13%;top:26%;font-size:clamp(11px,3.8vw,20px);line-height:1;font-weight:900}
+.home-cash-value{position:absolute;right:9%;bottom:18%;font-size:clamp(7px,2.2vw,12px);font-weight:900;line-height:1}
+.home-cash-band{position:absolute;left:41%;top:-3%;width:24%;height:111%;border-radius:1px;background:linear-gradient(90deg,#d9bc72,#fff0b7 35%,#e0c47e);box-shadow:inset 1px 0 0 #fff7cf,inset -1px 0 0 #9c7d39,0 5px 0 #c2a15c,0 7px 0 #93763d}
+.home-cash-band::after{content:"";position:absolute;inset:11% 22%;border-top:1px solid #b59757;border-bottom:1px solid #b59757}
+.home-contract{position:absolute;left:19.5%;top:6%;width:15%;aspect-ratio:.83;border-radius:8% 12% 8% 8%;background:linear-gradient(145deg,#fff9e6,#d9e3ed);border:1px solid #fff9e8;box-shadow:2px 4px 0 #778499,0 8px 15px #0008;transform:rotate(16deg);overflow:hidden}
+.home-contract::before{content:"";position:absolute;right:0;top:0;width:25%;aspect-ratio:1;background:linear-gradient(45deg,#aab8c7 49%,#f6edd4 50%);border-radius:0 0 0 20%}
+.home-contract-lines{position:absolute;left:15%;top:17%;width:65%;height:37%;background:repeating-linear-gradient(to bottom,#3c526c 0 12%,transparent 12% 31%);opacity:.75}
+.home-contract-sign{position:absolute;left:10%;bottom:13%;font-family:"Snell Roundhand","Brush Script MT",cursive;font-size:clamp(9px,3.3vw,16px);font-style:italic;line-height:1;color:#26496c;font-weight:700;transform:rotate(-7deg);border-bottom:1px solid #8a9eaf}
+.home-contract-seal{position:absolute;right:8%;bottom:7%;width:20%;aspect-ratio:1;border:1px solid #c9972e;border-radius:50%;background:#ffda61;box-shadow:inset 0 0 0 1px #fff2bd}
+/* Noir-style knitted balaclava, no cartoon face or pupils. */
+.home-robber{position:absolute;left:69.5%;top:0;width:18%;aspect-ratio:.86;transform:rotate(-13deg);border:1px solid #8393a8;border-radius:47% 47% 25% 25% / 39% 39% 20% 20%;background:repeating-linear-gradient(90deg,#c4d2ec0c 0 1px,#05080e24 1px 3px),linear-gradient(135deg,#455064 0,#232c3a 33%,#111924 77%);box-shadow:2px 5px 0 #090e16,0 10px 16px #0009,inset 0 2px 2px #b1c0d33d;overflow:hidden}
+.home-robber::before{content:"";position:absolute;top:6%;bottom:9%;left:49%;width:1px;background:#a4b0c026;box-shadow:1px 0 0 #05091080}
+.home-robber::after{content:"";position:absolute;left:4%;right:4%;bottom:4%;height:14%;border-radius:0 0 40% 40%;border-top:1px solid #8393a842;background:repeating-linear-gradient(90deg,#8794a52b 0 1px,#080d1699 1px 3px)}
+.home-robber-eyes{position:absolute;top:35%;left:11%;right:11%;height:23%;display:flex;align-items:center;justify-content:space-between;gap:12%}
+.home-robber-eyes i{display:block;width:45%;height:90%;background:linear-gradient(155deg,#02050b,#0d1520);border-radius:44% 34% 50% 30%;box-shadow:0 0 0 1px #77889b80,inset 0 1px 2px #000;transform:rotate(8deg)}
+.home-robber-eyes i:last-child{border-radius:34% 44% 30% 50%;transform:rotate(-8deg)}
+.home-robber-mouth{position:absolute;left:34%;right:34%;top:67%;height:12%;border-radius:42%;background:#070c13;box-shadow:0 0 0 1px #8292a255,inset 0 2px 2px #000}
+@keyframes home-dice-float{0%,100%{transform:translateY(0) rotate(17deg)}50%{transform:translateY(-4px) rotate(12deg)}}
+@keyframes home-contract-float{0%,100%{transform:translateY(0) rotate(16deg)}50%{transform:translateY(-3px) rotate(12deg)}}
+@media(prefers-reduced-motion:no-preference){.home-die{animation:home-dice-float 4.8s ease-in-out infinite}.home-contract{animation:home-contract-float 5.4s ease-in-out infinite;animation-delay:-1.6s}}
+
+@media(min-width:650px){.home-intro{padding:26px 30px 12px}.home-art{max-width:350px}}
+@media(max-width:350px){.home-intro{padding:18px 10px 12px}}
+/* Compact version of the same wordmark and miniature board for settings screens. */
+.home-intro.compact-brand{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-items:center;text-align:left;padding:8px 0 10px;gap:4px;margin:0 0 17px;min-height:110px}
+.compact-brand .home-brand-copy{padding:0 0 0 5px}
+.compact-brand .menu-wordmark{font-size:clamp(38px,11.4vw,76px);margin:0 0 8px;line-height:1.04}
+.compact-brand .home-brand-copy p{font-size:clamp(11px,3vw,15px);line-height:1.35;max-width:24ch;margin:0}
+.compact-art{position:relative;overflow:hidden;width:100%;height:clamp(98px,27vw,145px);min-width:0;--brand-art-scale:.46}
+.compact-brand .home-art{position:absolute;left:50%;top:50%;width:350px;max-width:none;height:184px;margin:0;transform:translate(-50%,-50%) scale(var(--brand-art-scale));transform-origin:center}
+.compact-brand .home-mini-board{width:196px}
+.compact-brand .home-cash-euro{font-size:20px}.compact-brand .home-cash-value{font-size:12px}.compact-brand .home-contract-sign{font-size:16px}
+@media(min-width:480px){.compact-art{--brand-art-scale:.59}}
+@media(min-width:650px){.compact-art{--brand-art-scale:.7}}
+@media(max-width:350px){.compact-art{--brand-art-scale:.39}.compact-brand .menu-wordmark{font-size:clamp(36px,11vw,43px)}}
+.menu-mode-heading{--mode-accent:#ffdb65;--mode-bg:#302b24;--mode-border:#8c723c;display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #53607855}
+.menu-mode-heading.menu-remote{--mode-accent:#62c6ff;--mode-bg:#182e46;--mode-border:#3b739f}
+.menu-mode-icon{flex:none;display:grid;place-items:center;width:42px;height:42px;line-height:1;font-size:23px;border:1px solid var(--mode-border);border-radius:12px;background:var(--mode-bg);color:var(--mode-accent)}
+.menu-mode-heading h2{color:var(--mode-accent);font-size:clamp(21px,5.5vw,27px);line-height:1.15;font-weight:850;margin:0 0 4px;letter-spacing:-.3px}
+.menu-mode-heading p{margin:0;color:#d4deed;font-size:13px;line-height:1.35}
+.menu-nav-button,.home-back{display:inline-flex;align-items:center;justify-content:center;min-height:36px;border:1px solid #48546b;background:#202b40;border-radius:20px;text-decoration:none;color:#f5f6fc;font:750 12px/1.2 system-ui,-apple-system,sans-serif;padding:9px 13px;margin:0;box-shadow:none;white-space:nowrap;cursor:pointer}
+.menu-nav-button:focus-visible,.home-back:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#home-back{display:none}
+body:has(#setup:not(.hidden) #local-settings:not(.hidden)) #home-back{display:inline-flex}
+body:has(#setup:not(.hidden) #local-settings:not(.hidden)) header{justify-content:space-between}
+#local-settings .home-settings{border:1px solid #46566e;background:linear-gradient(145deg,#19273c,#141e2e);border-radius:18px;padding:15px;gap:12px;box-shadow:0 10px 24px #0002}
+#local-settings .home-settings label{color:#e1e9fa;font-size:13px;gap:6px}
+#local-settings .home-settings select{min-height:44px;background:#101a2b;border-color:#485a74;padding:10px 12px}
+#local-settings .bot-setup{border:1px solid #40516b;background:#111c2c;padding:11px}
+#local-settings .bot-setup select{min-height:38px;padding:7px 8px}
+#local-settings .home-start{margin-top:14px;min-height:54px}
+/* Online lobby: same backdrop, navigation and settings surfaces; blue mode accent. */
+body.menu-online{min-height:100vh;background:radial-gradient(ellipse at 50% 12%,#1d2c49 0,#101725 38%,#0d121c 72%);color:#f5f6fc}
+.menu-online header.menu-nav{max-width:620px;margin:auto;padding:12px 19px 0;background:none;border:0;display:flex;align-items:center;justify-content:space-between}
+.menu-online .wrap{width:min(100%,620px);max-width:620px;margin:0 auto;padding:12px 18px 34px}
+.menu-online .panel{border:1px solid #46607b;background:linear-gradient(145deg,#19273c,#141e2e);border-radius:18px;padding:17px;margin:0 0 14px;box-shadow:0 10px 24px #0002}
+.menu-online .panel h2{color:#62c6ff;font-size:clamp(20px,5vw,25px);margin:0 0 12px}
+.menu-online label{color:#e1e9fa;font-size:13px;font-weight:720;margin:12px 0}
+.menu-online input,.menu-online select{min-height:44px;color-scheme:dark;font-size:16px;font-weight:600;background:#101a2b;border:1px solid #485a74;border-radius:11px;padding:10px 12px}
+.menu-online input::placeholder{color:#a7b5ca;font-weight:500}
+.menu-online .actions{gap:9px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.menu-online .panel button{min-height:46px;padding:12px 8px;border-radius:12px;font-size:clamp(13px,3.8vw,16px);background:#62c6ff;border:1px solid #9edbff;color:#10243a;font-weight:850}
+.menu-online .panel button.secondary{background:#1b324b;color:#8bd5ff;border:1px solid #4279a2}
+.menu-online .panel button.danger{background:#8d292c;color:white;border:1px solid #b75a5e}
+.menu-online .panel button#start,.menu-online .panel button#open-full-game{background:#ffda61;color:#142033;border:1px solid #ffe38d}
+.menu-online .hint{color:#bac7dc;margin:12px 0 0;font-size:13px}
+.menu-online .error:empty{display:none}
+.menu-online #status{font-size:12px;margin:0 0 12px;color:#b9c9df}
+.menu-online .code{color:#62c6ff;background:#101a2b;border:1px solid #447ba3;border-radius:14px;padding:12px;margin:10px 0}
+.menu-online .person{background:#101a2b;border:1px solid #40516b}
+@media(max-width:350px){.menu-online .wrap{padding-inline:12px}.menu-online .panel{padding:14px}.menu-online header.menu-nav{padding-inline:12px}}
