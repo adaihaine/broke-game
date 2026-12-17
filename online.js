@@ -244,11 +244,12 @@ function inspectProperty(i) {
     ['Valeur de vente à la banque', money(value)],
     ['Loyer actuel', money(rent(state, i))],
     ['Améliorations', prop.level + ' / 3'],
+    ...(complete(state, i) && prop.level < 3 ? [['Coût de l’amélioration', money(upgradeCost(i))]] : []),
     ['Loyer au niveau suivant', prop.level < 3 ? money(nextRent) : 'Niveau maximal']
   ];
   const actions = modal('🏛 ' + cell.name, '<div class="property-sheet"><div class="property-family">' +
     window.onlineFamily(cell.type)[0] + '</div>' + (cell.type==='ch' ? '<p>🇨🇭 Famille complète : troisième pilier au Départ, rendement ×2 après trois tours de plateau.</p>' : '') + fields.map(([label, value], index) =>
-    `<div class="property-info"><span>${label}</span><strong style="color:${index === 0 ? window.onlinePlayerColor(prop.owner) || '#fff' : index === 5 ? '#a7e76b' : 'inherit'}">${value}</strong></div>`
+    `<div class="property-info"><span>${label}</span><strong style="color:${index === 0 ? window.onlinePlayerColor(prop.owner) || '#fff' : label === 'Loyer au niveau suivant' ? '#a7e76b' : 'inherit'}">${value}</strong></div>`
   ).join('') + (editable ? '<p class="property-tip">Cette propriété vous appartient : vous pouvez la gérer.</p>' : '<p class="property-tip">Consultation uniquement.</p>') + '</div>');
   if (editable) {
     if (complete(state, i) && prop.level < 3 && state.players[myIndex()].cash >= upgradeCost(i))
