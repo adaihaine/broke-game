@@ -25,3 +25,14 @@ for(const file of ['index.html','online-game.html']){
   set(-1);assert.match(markup(),new RegExp('Prix d’achat : '+c.price+' €'));assert.doesNotMatch(markup(),/rent-price/);
  });
 }
+test('Local Grand bazar grants 150% of value including improvements only while Istanbul is complete',()=>{
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const fn=html.match(/const saleValue=\(c,debt=false\)=>[^;]+;/)?.[0];
+ assert.ok(fn);assert.match(html,/Grand bazar : revente à la banque à 150 %/);
+ let complete=true;
+ const ctx=vm.createContext({hasFamily:(owner,type)=>owner===0&&type==='ist'&&complete,baseUpgradeCost:c=>220,round10:n=>Math.round(n/10)*10});
+ vm.runInContext(fn+'this.saleValue=saleValue;',ctx);
+ const c={owner:0,price:430,level:1};
+ assert.equal(ctx.saleValue(c),975);assert.equal(ctx.saleValue(c,true),975);
+ complete=false;assert.equal(ctx.saleValue(c),450);assert.equal(ctx.saleValue(c,true),300);
+});

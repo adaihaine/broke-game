@@ -765,9 +765,9 @@ function showHomeMode(settings=false){
 }
 $('select-local').onclick=()=>{location.href='index.html?v=20261217-23&mode=local';};
 $('home-back').onclick=()=>{showHomeMode(false);$('select-local').focus();};
-$('select-online').onclick=()=>{location.href='salon.html?v=20261217-33';};
+$('select-online').onclick=()=>{location.href='salon.html?v=20261217-34';};
 
-function reset(){$('victory-goal').hidden=true;if(onlineMode){location.href='salon.html?v=20261217-33';return}document.getElementById('victory-overlay')?.remove();document.querySelectorAll('.turbo-celebration,.immunity-celebration,.case-feedback').forEach(el=>el.remove());cashEffects.clear();gameOver=false;clearInterval(timerId);deadline=0;extraTurn=false;clearStep();clearDice();endDealPeek();loot=0;$('setup').classList.remove('hidden');$('game').classList.add('hidden');showHomeMode(false);close()}
+function reset(){$('victory-goal').hidden=true;if(onlineMode){location.href='salon.html?v=20261217-34';return}document.getElementById('victory-overlay')?.remove();document.querySelectorAll('.turbo-celebration,.immunity-celebration,.case-feedback').forEach(el=>el.remove());cashEffects.clear();gameOver=false;clearInterval(timerId);deadline=0;extraTurn=false;clearStep();clearDice();endDealPeek();loot=0;$('setup').classList.remove('hidden');$('game').classList.add('hidden');showHomeMode(false);close()}
 function showExitDialog(onConfirm,options={}){
  let dialog=document.getElementById('exit-confirm-dialog');
  if(!dialog){
@@ -787,5 +787,5 @@ function showExitDialog(onConfirm,options={}){
 }
 window.showExitDialog=showExitDialog;
 $('restart').onclick=()=>{if(!$('game').classList.contains('hidden'))showExitDialog(reset)};$('start').onclick=()=>{if(onlineMode&&!onlineReady)return;clearStep();clearDice();phase='roll';gameOver=false;extraTurn=false;goal=Number($('target').value);showVictoryGoal(goal);clearInterval(timerId);deadline=$('timed').value==='1'?Date.now()+Number($('duration').value)*60000:0;timerId=deadline?setInterval(clockTick,1000):null;$('timerlabel').textContent='';clockTick();let n=+$('count').value;players=Array.from({length:n},(_,i)=>({name:`Joueur ${i+1}`,cash:1500,pos:0,jail:0,bankrupt:false,thirdPillar:null,turbo:false,immunity:false}));cells.forEach(c=>{c.owner=-1;c.level=0});current=0;loot=0;cashEffects.clear();endDealPeek();logs=[];$('setup').classList.add('hidden');$('game').classList.remove('hidden');render();say('Bienvenue dans BROKE! Lance le dé pour commencer.');buttons([['🎲 Lancer le dé',move]])};
-</script><script type="module" src="./online.js?v=20261217-33"></script></body></html>
+</script><script type="module" src="./online.js?v=20261217-34"></script></body></html>
 

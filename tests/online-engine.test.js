@@ -300,11 +300,11 @@ test('Japanese reroll is optional, definitive, and resets at next Start',()=>{
  n=act(n,'reroll',{},.2);assert.equal(n.roll,2);assert.equal(n.players[0].pos,2);assert.equal(n.players[0].rerollUsed,true);
  n.phase='roll';n.pending=null;n.players[0].pos=31;n=act(n,'roll');assert.equal(n.players[0].rerollUsed,false);assert.equal(n.phase,'end');
 });
-test('Istanbul sale at 130% including improvements; loss of family disables bonus',()=>{
+test('Istanbul sale at 150% including improvements; loss of family disables bonus',()=>{
  let s=ownFamily(fresh(),[21,23,1]);s.properties[1].level=1;
- let n=act(s,'sell',{cell:1});assert.equal(n.players[0].cash,1773);
- n=act(n,'sell',{cell:21});assert.equal(n.players[0].cash,2332);
- n=act(n,'sell',{cell:23});assert.equal(n.players[0].cash,2652);
+ let n=act(s,'sell',{cell:1});assert.equal(n.players[0].cash,1815);
+ n=act(n,'sell',{cell:21});assert.equal(n.players[0].cash,2460);
+ n=act(n,'sell',{cell:23});assert.equal(n.players[0].cash,2780);
 });
 test('New York success thresholds and Athens rent reduction',()=>{
  let s=ownFamily(at(24,'rob'),[25,26,27]);s.pending={type:'rob',actor:0};s.properties[5].owner=1;
