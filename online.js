@@ -3,8 +3,8 @@ import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/1
 import { initializeFirestore, doc, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 import { createRoomClient, encodeValue, decodeDocument } from './online-sync.js?v=20261123-2';
-import { board } from './online-board.js?v=20261217-1';
-import { createGame, normalizeGame, reduceGame, actor, complete, rent, upgradeCost, saleValue, wealth, round10 } from './online-engine.js?v=20261217-1';
+import { board } from './online-board.js?v=20261217-3';
+import { createGame, normalizeGame, reduceGame, actor, complete, rent, upgradeCost, saleValue, wealth, round10 } from './online-engine.js?v=20261217-3';
 
 const roomId = new URLSearchParams(location.search).get('room');
 const $ = id => document.getElementById(id);
@@ -36,7 +36,7 @@ if (roomId) {
   document.querySelector('.center').appendChild($('dice-stage'));
   $('board').after($('peekreturn'));
   banner.textContent = 'Connexion au salon ' + roomId + '…';
-  $('restart').onclick = () => { location.href = './salon.html?v=20261217-1'; };
+  $('restart').onclick = () => { location.href = './salon.html?v=20261217-3'; };
   // Keep local board-peeking controls while shared decisions stay serialized.
   $('peekreturn').onclick = () => { modalHidden = false; render(); };
   $('dealpeek').onclick = () => { modalHidden = true; render(); };
@@ -242,7 +242,7 @@ function inspectProperty(i) {
     ['Loyer au niveau suivant', prop.level < 3 ? money(nextRent) : 'Niveau maximal']
   ];
   const actions = modal('🏛 ' + cell.name, '<div class="property-sheet"><div class="property-family">' +
-    window.onlineFamily(cell.type)[0] + '</div>' + fields.map(([label, value], index) =>
+    window.onlineFamily(cell.type)[0] + '</div>' + (cell.type==='ch' ? '<p>🇨🇭 Famille complète : troisième pilier au Départ, rendement ×2 après trois tours de plateau.</p>' : '') + fields.map(([label, value], index) =>
     `<div class="property-info"><span>${label}</span><strong style="color:${index === 0 ? window.onlinePlayerColor(prop.owner) || '#fff' : index === 5 ? '#a7e76b' : 'inherit'}">${value}</strong></div>`
   ).join('') + '</div>');
   if (editable) {
@@ -269,6 +269,7 @@ function showDecision(page) {
 }
 function renderDecision() {
   const pending = state.pending, actions = $('actions'), p = state.players[state.current];
+  const pendingType=pending?.kind==='third-pillar'?'third-pillar':pending?.type;
   if (!pending) {
     if (state.phase === 'roll') act('🎲 Lancer le dé', 'roll', {}, actions);
     if (state.phase === 'end' && (!state.autoEnd || lastError)) act('Fin du tour →', 'next', {}, actions);
@@ -277,20 +278,23 @@ function renderDecision() {
   if (!canAct()) {
     const text = document.createElement('p');
     text.textContent = 'En attente de ' + state.players[actor(state)].name + ' · ' + ({
-      purchase: 'achat', 'jail-choice': 'GAV', wheel: 'roue', casino: 'casino', rob: 'braquage',
+      purchase: 'achat', 'third-pillar': 'troisième pilier', 'jail-choice': 'GAV', wheel: 'roue', casino: 'casino', rob: 'braquage',
       deal: 'négociation', 'offer-response': 'réponse à l’offre', 'exchange-response': 'proposition d’échange',
       'exchange-pick': 'choix de l’échange', debt: 'vente pour rembourser', 'rob-penalty': 'propriété à céder'
-    }[pending.type] || 'décision');
+    }[pendingType] || 'décision');
     actions.appendChild(text); return;
   }
   if (modalHidden && inspection === null && !propertiesOpen) {
     const resume = $('peekreturn');
-    resume.textContent = negotiationTypes.has(pending.type) ? '↩ Revenir à la négociation' : '↩ Revenir à la décision';
+    resume.textContent = negotiationTypes.has(pendingType) ? '↩ Revenir à la négociation' : '↩ Revenir à la décision';
     resume.classList.remove('hidden');
   }
   if (modalHidden || inspection !== null || propertiesOpen) return;
   let target;
-  switch (pending.type) {
+  switch (pendingType) {
+    case 'third-pillar':
+      target=modal('🇨🇭 Évasion fiscale · Troisième pilier', '<p>Dépose tes liquidités et récupère le double après trois tours complets du plateau.</p><label>Montant (€)<input id="online-pillar" type="number" min="1" max="'+Math.floor(p.cash)+'" step="1" value="'+Math.min(200,Math.floor(p.cash))+'"></label>');
+      act('Déposer','pillar-deposit',()=>({amount:Number($('online-pillar').value)}),target);act('Passer','pass',{},target);break;
     case 'purchase': {
       const cell = board[pending.cell], [family, color] = window.onlineFamily(cell.type);
       const price = money(cell.price), cost = money(rent(state, pending.cell));
@@ -408,7 +412,7 @@ function render() {
   if (state.gameOver) {
     const winner = state.winner ?? state.players.map((p, i) => ({ i, w: wealth(state, i) })).filter(x => !state.players[x.i].bankrupt).sort((a, b) => b.w - a.w)[0]?.i;
     $('message').textContent = state.message || '🏆 ' + state.players[winner]?.name + ' gagne !';
-    const returnToLobby = () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-1'; };
+    const returnToLobby = () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-3'; };
     button('Retour au salon', returnToLobby, $('actions'), true);
     if (winner !== undefined) window.onlineVictory(winner, returnToLobby);
   } else {
@@ -432,7 +436,7 @@ function render() {
     if (!state.gameOver) button('🚪 Abandonner', () => {
       if (confirm('Abandonner cette partie ? Tes propriétés seront libérées.')) send('quit');
     }, dock, connected && !busy);
-  } else button('Quitter le plateau', () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-1'; }, dock, true);
+  } else button('Quitter le plateau', () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-3'; }, dock, true);
   if (renderedLogs !== state.logs) {
     history.replaceChildren();
     state.logs.forEach(text => { const line = document.createElement('div'); line.textContent = text; history.appendChild(line); });
@@ -515,7 +519,7 @@ async function playOutcome(action) {
   }
 }
 const rollPause = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function playRoll({ player, origin, roll }) {
+async function playRoll({ player, origin, roll, steps=roll }) {
   playingRoll = true;
   const stage = $('dice-stage'), cube = $('dice-cube'), result = $('dice-result');
   const center = stage.parentElement;
@@ -538,12 +542,12 @@ async function playRoll({ player, origin, roll }) {
     cube.classList.add('rolling');
     if (!reducedMotion) await rollPause(diceRollMs);
     cube.classList.remove('rolling');
-    result.textContent = '🎲 Résultat · ' + roll;
+    result.textContent = steps===roll?'🎲 Résultat · '+roll:'⚡ '+roll+' + 3 = '+steps;
     if (!reducedMotion) await rollPause(diceResultMs);
     center.classList.remove('showing-roll');
     stage.classList.add('hidden');
-    $('move-progress').textContent = '🎲 Résultat · ' + roll;
-    for (let step = 1; step <= roll; step++) {
+    $('move-progress').textContent = steps===roll?'🎲 Résultat · '+roll:'⚡ '+roll+' + 3 = '+steps;
+    for (let step = 1; step <= steps; step++) {
       window.onlineMovePawn(player, (origin + step) % board.length, reducedMotion ? 0 : rollStepMs);
       if (!reducedMotion) window.onlineStepSound(step);
       if (!reducedMotion) await rollPause(rollStepMs);
