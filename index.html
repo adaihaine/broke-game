@@ -701,6 +701,7 @@ function openProperty(c){
  <div class="property-info"><span>Valeur de vente à la banque</span><strong>${money(sellPrice)}</strong></div>
  <div class="property-info"><span>Loyer actuel</span><strong>${money(rentFor(c))}</strong></div>
  <div class="property-info"><span>Améliorations</span><strong>${c.level} / 3</strong></div>
+ ${complete(c)&&c.level<3?`<div class="property-info"><span>Coût de l’amélioration</span><strong style="color:#ffda61">${money(cost)}</strong></div>`:''}
  <div class="property-info"><span>Loyer au niveau suivant</span><strong style="color:#a7e76b">${c.level<3?money(nextRent):'Niveau maximal'}</strong></div>
  ${editable?'<p class="property-tip">Cette propriété vous appartient : vous pouvez la gérer.</p>':'<p class="property-tip">Consultation uniquement.</p>'}
  </div>`;
