@@ -213,7 +213,8 @@ test('Complete automated games with 2–4 phones never strand a decision', () =>
           case 'rob-penalty': type = 'cede'; payload = { cell: own[0] }; break;
           case 'debt': type = 'sell'; payload = { cell: own[0] }; break;
           case 'deal': {
-            type = own.length ? 'exchange' : 'pass'; payload = { cell: own[0] };
+            if (s.pending.kind === 'third-pillar') { type = 'pillar-deposit'; payload = { amount: Math.min(100, Math.floor(s.players[s.current].cash)) }; }
+            else { type = own.length ? 'exchange' : 'pass'; payload = { cell: own[0] }; }
             break;
           }
           case 'exchange-response': type = 'exchange-answer'; payload = { cell: own[0] ?? null }; break;
@@ -229,4 +230,47 @@ test('Complete automated games with 2–4 phones never strand a decision', () =>
     }
   }
   for (const phase of ['roll', 'purchase', 'end', 'wheel', 'jail-choice', 'casino', 'rob', 'deal', 'exchange-response', 'exchange-pick', 'debt']) assert.ok(seen.has(phase), phase);
+});
+
+
+test('Turbo activates on landing, boosts movement, and expires at Start', () => {
+  let s = act(at(11), 'roll');
+  assert.equal(s.players[0].turbo, true);
+  s.phase = 'roll'; s.pending = null; s.players[0].pos = 29;
+  s = act(s, 'roll');
+  assert.equal(s.animation.roll, 1);
+  assert.equal(s.animation.steps, 4);
+  assert.equal(s.players[0].pos, 1);
+  assert.equal(s.players[0].turbo, false);
+});
+test('Immunity prevents rent, tax, negative Chance and GAV, until Start', () => {
+  const activated = act(at(3), 'roll');
+  assert.equal(activated.players[0].immunity, true);
+  for (const pos of [4, 12, 15, 22]) {
+    const s = at(pos); s.players[0].immunity = true; s.properties[5].owner = 1;
+    const next = act(s, 'roll');
+    assert.equal(next.players[0].cash, 1500);
+    assert.equal(next.players[0].jail, 0);
+    assert.equal(next.loot, 0);
+    assert.equal(next.phase, 'end');
+  }
+  const s = at(31); s.players[0].immunity = true;
+  assert.equal(act(s, 'roll').players[0].immunity, false);
+});
+test('Immunity does not prevent the penalty for a failed robbery', () => {
+  const s = at(24, 'rob'); s.pending = { type: 'rob', actor: 0 };
+  s.players[0].immunity = true;
+  const fail = act(s, 'rob-cash', { target: 1 }, .99);
+  assert.equal(fail.players[0].jail, 1);
+  assert.equal(fail.players[0].pos, 16);
+  assert.equal(fail.players[0].cash, 1350);
+  assert.equal(fail.players[1].cash, 1650);
+});
+test('Immunity does not prevent the two-property failed robbery penalty', () => {
+  const s = at(24, 'rob'); s.pending = { type: 'rob', actor: 0 };
+  s.players[0].immunity = true;
+  s.properties[1].owner = 0; s.properties[3].owner = 0; s.properties[5].owner = 1;
+  const fail = act(s, 'rob-property', { cell: 5 }, .99);
+  assert.equal(fail.players[0].jail, 2);
+  assert.equal(fail.pending.remaining, 2);
 });
