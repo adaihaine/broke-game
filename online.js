@@ -36,7 +36,11 @@ if (roomId) {
   document.querySelector('.center').appendChild($('dice-stage'));
   $('board').after($('peekreturn'));
   banner.textContent = 'Connexion au salon ' + roomId + '…';
-  $('restart').onclick = () => { location.href = './salon.html?v=20261217-16'; };
+  $('restart').onclick = () => {
+    const back = () => { location.href = './salon.html?v=20261217-17'; };
+    if (!state || state.gameOver || state.players[myIndex()]?.bankrupt) back();
+    else window.showExitDialog(back, { title: 'Retourner au salon ?', message: 'Tu vas quitter le plateau en cours. Tu pourras rejoindre la partie depuis le salon.', confirmLabel: 'Retour au salon' });
+  };
   // Keep local board-peeking controls while shared decisions stay serialized.
   $('peekreturn').onclick = () => { if (propertyPeek) propertyPeek = false; else modalHidden = false; render(); };
   $('dealpeek').onclick = () => { modalHidden = true; render(); };
@@ -412,7 +416,7 @@ function render() {
   if (state.gameOver) {
     const winner = state.winner ?? state.players.map((p, i) => ({ i, w: wealth(state, i) })).filter(x => !state.players[x.i].bankrupt).sort((a, b) => b.w - a.w)[0]?.i;
     $('message').textContent = state.message || '🏆 ' + state.players[winner]?.name + ' gagne !';
-    const returnToLobby = () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-16'; };
+    const returnToLobby = () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-17'; };
     button('Retour au salon', returnToLobby, $('actions'), true);
     if (winner !== undefined) window.onlineVictory(winner, returnToLobby);
   } else {
@@ -438,9 +442,9 @@ function render() {
       render();
     }, dock, true);
     if (!state.gameOver) button('🚪 Abandonner', () => {
-      if (confirm('Abandonner cette partie ? Tes propriétés seront libérées.')) send('quit');
+      window.showExitDialog(() => send('quit'), { message: 'Si tu quittes la partie, tes propriétés seront libérées et tu ne pourras plus jouer.' });
     }, dock, connected && !busy);
-  } else button('Quitter le plateau', () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-16'; }, dock, true);
+  } else button('Quitter le plateau', () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-17'; }, dock, true);
   if (renderedLogs !== state.logs) {
     history.replaceChildren();
     state.logs.forEach(text => { const line = document.createElement('div'); line.textContent = text; history.appendChild(line); });
