@@ -36,7 +36,7 @@ if (roomId) {
   document.querySelector('.center').appendChild($('dice-stage'));
   $('board').after($('peekreturn'));
   banner.textContent = 'Connexion au salon ' + roomId + '…';
-  $('restart').onclick = () => { location.href = './salon.html?v=20261217-13'; };
+  $('restart').onclick = () => { location.href = './salon.html?v=20261217-14'; };
   // Keep local board-peeking controls while shared decisions stay serialized.
   $('peekreturn').onclick = () => { modalHidden = false; render(); };
   $('dealpeek').onclick = () => { modalHidden = true; render(); };
@@ -309,7 +309,7 @@ function renderDecision() {
       if (p.cash >= pending.bail) act('Payer la caution', 'bail', {}, target);
       act(pending.resume === 'roll' ? 'Passer ce tour' : 'Rester en GAV', 'stay', {}, target); break;
     case 'wheel':
-      target = modal('🎡 Roue de la chance', wheelMarkup());
+      target = modal('🎡 Roue de la chance', wheelMarkup()+'<p class="wheel-hint">Lance la roue pour découvrir ton sort !</p>');
       $('modal').classList.add('wheel-popup');
       act('🎡 Lancer la roue', 'wheel', {}, target); break;
     case 'casino':
@@ -412,7 +412,7 @@ function render() {
   if (state.gameOver) {
     const winner = state.winner ?? state.players.map((p, i) => ({ i, w: wealth(state, i) })).filter(x => !state.players[x.i].bankrupt).sort((a, b) => b.w - a.w)[0]?.i;
     $('message').textContent = state.message || '🏆 ' + state.players[winner]?.name + ' gagne !';
-    const returnToLobby = () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-13'; };
+    const returnToLobby = () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-14'; };
     button('Retour au salon', returnToLobby, $('actions'), true);
     if (winner !== undefined) window.onlineVictory(winner, returnToLobby);
   } else {
@@ -436,7 +436,7 @@ function render() {
     if (!state.gameOver) button('🚪 Abandonner', () => {
       if (confirm('Abandonner cette partie ? Tes propriétés seront libérées.')) send('quit');
     }, dock, connected && !busy);
-  } else button('Quitter le plateau', () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-13'; }, dock, true);
+  } else button('Quitter le plateau', () => { localStorage.removeItem('brokeSalon'); location.href = './salon.html?v=20261217-14'; }, dock, true);
   if (renderedLogs !== state.logs) {
     history.replaceChildren();
     state.logs.forEach(text => { const line = document.createElement('div'); line.textContent = text; history.appendChild(line); });
@@ -451,7 +451,7 @@ function render() {
   }
   updateClock();
 }
-const diceRollMs = 1050;
+const diceRollMs = 1500;
 const diceResultMs = 550;
 const rollStepMs = 400;
 const jailStepMs = 115;
@@ -470,34 +470,42 @@ async function playOutcome(action) {
       // Let the browser paint the starting position before applying the rotation.
       void disc.offsetWidth;
       disc.style.transform = 'rotate(' + (1800 - action.prize * 60) + 'deg)';
-      if (!reduced) await rollPause(3300);
-      const [icon, label] = wheelPrizes[action.prize];
-      const result = document.createElement('div');
-      result.className = 'wheel-result';
-      result.textContent = icon + ' ' + label;
-      actions.before(result);
+      button('🎡 Lancer la roue', () => {}, actions, false);
+      if (!reduced) await rollPause(3400);
+      const [icon, label] = wheelPrizes[action.prize], cashPrize = action.prize===0||action.prize===4;
+      const reward = modal('🎡 Résultat', '<div class="wheel-result">'+icon+' '+label+'</div>'+ (cashPrize?'<div class="reward-countdown">Passage automatique dans <span id="reward-seconds">3</span> s…<div class="reward-progress"><div style="width:100%"></div></div></div>':'<p class="reward-countdown">Suite automatique dans 3 secondes…</p>'));
+      $('modal').classList.add('reward-popup');$('modal').querySelector('.view-board-btn')?.remove();
       let skip;
       const skipped = new Promise(resolve => { skip = resolve; });
-      button('Passer →', skip, actions, true);
-      await Promise.race([rollPause(reduced ? 1200 : 3000), skipped]);
-      if (action.prize === 1 && board[state.players[action.player]?.pos]?.type === 'turbo') { $('modalwrap').classList.add('hidden'); window.showTurboBoost(state.players[action.player].name); }
+      button('Passer →', skip, reward, true);
+      const deadline=Date.now()+3000, interval=setInterval(()=>{if($('reward-seconds'))$('reward-seconds').textContent=Math.max(0,Math.ceil((deadline-Date.now())/1000))},200);
+      try { await Promise.race([rollPause(3000), skipped]); } finally { clearInterval(interval); }
+      if (action.prize === 1) {
+        $('modalwrap').classList.add('hidden');
+        const player=state.players[action.player], type=board[player?.pos]?.type;
+        if(type==='turbo')window.showTurboBoost(player.name);
+        if(type==='immunity')window.showImmunityBoost(player.name);
+      }
     } else if (action.result) {
       $('modalwrap').classList.add('hidden');
       const { number, color } = action.result;
       const overlay = document.createElement('div');
       overlay.className = 'casino-spin casino-draw';
-      overlay.innerHTML = '<div class="casino-draw-title">🎰 TIRAGE DU CASINO</div><div class="casino-draw-symbol"></div><div class="casino-result-number" aria-live="polite"></div>';
+      overlay.innerHTML = '<div class="casino-draw-title">🎰 TIRAGE DU CASINO</div><div class="casino-draw-caption">Les couleurs défilent…</div><div class="casino-draw-window"><div class="casino-draw-light"></div><div class="casino-draw-symbol" aria-live="off">🔴</div><div class="casino-draw-light"></div></div><div class="casino-result-number" aria-live="polite">Bonne chance !</div>';
       $('board').appendChild(overlay);
+      window.onlineSound('casinoStart');
       try {
         const symbol = overlay.querySelector('.casino-draw-symbol');
-        const symbols = ['🔴', '⚫', '🟢'];
+        const symbols = ['🔴','⚫','🔴','⚫','🟢','⚫','🔴'];
         for (let i = 0; !reduced && i < 22; i++) {
-          symbol.textContent = symbols[i % symbols.length];
           await rollPause(140);
+          symbol.textContent = symbols[i % symbols.length];symbol.classList.remove('casino-draw-pulse');void symbol.offsetWidth;symbol.classList.add('casino-draw-pulse');
         }
+        const label={red:'🔴 Rouge',black:'⚫ Noir',green:'🟢 Vert'}[color];
         symbol.textContent = { red: '🔴', black: '⚫', green: '🟢' }[color];
-        overlay.querySelector('.casino-result-number').textContent = 'Résultat · ' + number;
-        await rollPause(1000);
+        overlay.querySelector('.casino-result-number').textContent = 'Résultat : ' + number+' '+label;
+        overlay.classList.add('casino-draw-done');window.onlineSound(color==='green'?'casinoGreen':'casinoRed');
+        await rollPause(1020);
       } finally { overlay.remove(); }
     }
     if (action.jailMove && !reduced) {
@@ -554,6 +562,7 @@ async function playRoll({ player, origin, roll, steps=roll, destination=(origin+
       if (!reducedMotion) await rollPause(rollStepMs);
     }
     if (board[destination]?.type === 'turbo') window.showTurboBoost(state.players[player].name);
+    if (board[destination]?.type === 'immunity') window.showImmunityBoost(state.players[player].name);
   } finally {
     center.classList.remove('showing-roll');
     stage.classList.add('hidden');

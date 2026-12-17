@@ -148,7 +148,9 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-.online-room #board > .moving-here { animation: none; }
+.online-room #board > .moving-here { animation: online-cell-glow .38s ease-in-out; }
+@keyframes online-cell-glow{50%{filter:brightness(1.65);box-shadow:inset 0 0 16px #ffdc6277}}
+@media(prefers-reduced-motion:reduce){.online-room #board > .moving-here{animation:none}}
 @keyframes online-dice-turn {
   0% { transform: translateY(-10px) rotateX(-24deg) rotateY(-32deg); }
   35% { transform: translateY(5px) rotateX(100deg) rotateY(138deg); }
@@ -186,7 +188,8 @@
 @media (max-width: 480px) {
   .online-room #board { grid-template-rows: repeat(9, minmax(48px, 1fr)); min-height: 474px; }
 }
-.online-room .wheel-popup #modalactions button { animation: none; }
+.online-room .wheel-popup #modalactions button { animation: wheel-cta 1.8s ease-in-out infinite; }
+@media(prefers-reduced-motion:reduce){.online-room .wheel-popup #modalactions button{animation:none}}
 @media (prefers-reduced-motion: reduce) {
   .online-room .wheel-disc { transition: none; }
   .online-room .victory-title,
