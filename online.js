@@ -4,7 +4,7 @@ import { initializeFirestore, doc, onSnapshot, runTransaction } from 'https://ww
 import { firebaseConfig } from './firebase-config.js';
 import { createRoomClient, encodeValue, decodeDocument } from './online-sync.js?v=20261123-2';
 import { board } from './online-board.js?v=20261217-33';
-import { createGame, normalizeGame, reduceGame, actor, complete, rent, upgradeCost, saleValue, wealth, round10, familyRules, hasFamily } from './online-engine.js?v=20261220-6';
+import { createGame, normalizeGame, reduceGame, actor, complete, rent, upgradeCost, saleValue, wealth, round10, familyRules, hasFamily } from './online-engine.js?v=20261220-7';
 
 import { currentRoom, clearOldRoomCache, ROOM_STORAGE_KEY } from "./room-generation.js?v=20261217-31";
 clearOldRoomCache(localStorage);
@@ -37,7 +37,7 @@ if (roomId) {
   $('board').after($('peekreturn'));
   banner.textContent = 'Connexion au salon ' + roomId + '…';
   $('restart').onclick = () => {
-    const back = () => { location.href = './salon.html?v=20261220-6'; };
+    const back = () => { location.href = './salon.html?v=20261220-7'; };
     if (!state || state.gameOver || state.players[myIndex()]?.bankrupt) back();
     else window.showExitDialog(back, { title: 'Retourner au salon ?', message: 'Tu vas quitter le plateau en cours. Tu pourras rejoindre la partie depuis le salon.', confirmLabel: 'Retour au salon' });
   };
@@ -65,7 +65,7 @@ function showError(error) {
   $('actions').appendChild(line);
 }
 function acceptRoom(data) {
-  if (!currentRoom(data)) { localStorage.removeItem(ROOM_STORAGE_KEY); location.replace("./salon.html?v=20261220-6&expired=1"); return; }
+  if (!currentRoom(data)) { localStorage.removeItem(ROOM_STORAGE_KEY); location.replace("./salon.html?v=20261220-7&expired=1"); return; }
   if (state && (data.gameRevision || 0) < revision) return;
   if (!data.players?.[uid]) {
     connected = false;
@@ -427,7 +427,7 @@ function render() {
   if (state.gameOver) {
     const winner = state.winner ?? state.players.map((p, i) => ({ i, w: wealth(state, i) })).filter(x => !state.players[x.i].bankrupt).sort((a, b) => b.w - a.w)[0]?.i;
     $('message').textContent = state.message || '🏆 ' + state.players[winner]?.name + ' gagne !';
-    const returnToLobby = () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261220-6'; };
+    const returnToLobby = () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261220-7'; };
     button('Retour au salon', returnToLobby, $('actions'), true);
     if (winner !== undefined) window.onlineVictory(winner, returnToLobby);
   } else {
@@ -455,7 +455,7 @@ function render() {
     if (!state.gameOver) button('🚪 Abandonner', () => {
       window.showExitDialog(() => send('quit'), { message: 'Si tu quittes la partie, tes propriétés seront libérées et tu ne pourras plus jouer.' });
     }, dock, connected && !busy);
-  } else button('Quitter le plateau', () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261220-6'; }, dock, true);
+  } else button('Quitter le plateau', () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261220-7'; }, dock, true);
   if (renderedLogs !== state.logs) {
     history.replaceChildren();
     state.logs.forEach(text => { const line = document.createElement('div'); line.textContent = text; history.appendChild(line); });

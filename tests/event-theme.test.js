@@ -86,3 +86,28 @@ test('Local Swiss deposit options resume play, mature on the correct lap and pre
   }
  }
 });
+
+test('Both local game paths consume exactly three shield charges and leave the fourth penalty payable',()=>{
+ for(const file of ['index.html','online-game.html']){
+  const source=read(file),a=source.indexOf('function immunityCharges('),b=source.indexOf('function purchaseCardMarkup',a);
+  let popupOptions,draw=0;const p={cash:1000,immunity:0,jail:0,name:'Joueur'},other={cash:1000,name:'Bot'};
+  const property={type:'par',owner:1,price:200},players=[p,other],cells=[property];
+  const ctx=vm.createContext({active:()=>p,prop:c=>!!c.price,current:0,cells,players,loot:0,
+   say(){},finish(){},render(){},showImmunityBoost(){},showCaseFeedback(){},hasFamily:()=>false,ownsSwissFamily:()=>false,rentFor:()=>30,money:String,unlockAudio(){},soundRent(){},soundFailure(){},addlog(){},chanceGain:x=>x,Math:{max:Math.max,floor:Math.floor,random:()=>draw,round:Math.round},cashChange(i,amount){players[i].cash+=amount},charge(p,n,to){p.cash-=n;if(to!==undefined)players[to].cash+=n;return false},
+   popup(title,body,items){popupOptions=items}});
+  vm.runInContext(source.slice(a,b),ctx);
+  ctx.land({type:'immunity'});assert.equal(p.immunity,3);
+  ctx.land({type:'start'});assert.equal(p.immunity,3);
+  draw=.99;ctx.land({type:'chance'});assert.equal(p.immunity,3);assert.equal(p.cash,1200);
+  ctx.land(property);assert.equal(p.immunity,2);assert.equal(other.cash,1000);
+  draw=0;ctx.land({type:'chance'});assert.equal(p.immunity,1);
+  ctx.land({type:'tax'});assert.equal(p.immunity,0);assert.equal(ctx.loot,0);assert.equal(p.cash,1200);
+  ctx.land({type:'tax'});assert.equal(p.cash,1100);assert.equal(ctx.loot,100);
+  ctx.land({type:'jail'});assert.equal(p.jail,2);assert.match(popupOptions[0][0],/200 €/);
+  popupOptions[0][1]();assert.equal(p.jail,0);assert.equal(p.cash,900);
+  ctx.land({type:'immunity'});ctx.land({type:'jail'});assert.equal(p.jail,0);assert.equal(p.immunity,2);
+  assert.match(source,/const wealth=i=>players\[i\]\.cash\+estate\(i\)\+\(players\[i\]\.thirdPillar\?\.amount\?\?0\)/);
+  assert.doesNotMatch(source,/p\.turbo=false;p\.immunity=/);
+ }
+ for(const file of ['index.html','online-game.html','salon.html','salon-v2.html'])assert.match(read(file),/<option value="3000" selected>/);
+});

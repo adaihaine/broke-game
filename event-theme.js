@@ -73,7 +73,7 @@ function spinBrokeWheel(disc,index) {
 // A single choice of amount, with two clearly labeled investment horizons.
 function pillarDepositMarkup(cash,inputId,error='') {
   const max=Math.floor(cash);
-  return `<p>Tu possèdes la famille suisse. Choisis ton placement à chaque passage au Départ, avec un seul dépôt à la fois.</p><label for="${inputId}">Montant à déposer (€)<input id="${inputId}" type="number" inputmode="numeric" min="1" max="${max}" step="1" value="${Math.min(200,max)}"></label>${error?'<p role="alert">'+error+'</p>':''}`;
+  return `<p>Tu possèdes la famille suisse. Choisis ton placement à chaque passage au Départ, avec un seul dépôt à la fois. Le capital placé compte dans ta fortune totale, pas les gains avant leur versement.</p><label for="${inputId}">Montant à déposer (€)<input id="${inputId}" type="number" inputmode="numeric" min="1" max="${max}" step="1" value="${Math.min(200,max)}"></label>${error?'<p role="alert">'+error+'</p>':''}`;
 }
 function onceWheelReward(run) {
   let completed=false;

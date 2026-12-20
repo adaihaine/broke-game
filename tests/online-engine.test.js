@@ -49,11 +49,15 @@ test('Every Chance outcome applies once', () => {
     assert.equal(next.phase, 'end');
   }
 });
-test('Jail entry, bail, and countdown never strand the turn', () => {
+test('Jail entry has two skipped turns maximum and a 200/100 bail', () => {
   let s = act(at(15), 'roll'); assert.equal(s.phase, 'jail-choice');
-  s = act(s, 'stay'); assert.equal(s.phase, 'end'); s = act(s, 'next');
-  s.phase = 'end'; s = act(s, 'next'); assert.equal(s.phase, 'jail-choice');
-  s = act(s, 'stay'); assert.equal(s.current, 1); assert.equal(s.players[0].jail, 2);
+  assert.equal(s.players[0].jail,2);assert.equal(s.pending.bail,200);
+  s=act(s,'stay');s=act(s,'next');
+  s.phase='end';s=act(s,'next');assert.equal(s.pending.bail,200);
+  s=act(s,'stay');assert.equal(s.current,1);assert.equal(s.players[0].jail,1);
+  s.phase='end';s=act(s,'next');assert.equal(s.pending.bail,100);
+  s=act(s,'stay');assert.equal(s.players[0].jail,0);
+  s.phase='end';s=act(s,'next');assert.equal(s.current,0);assert.equal(s.phase,'roll');
 });
 test('Bail at the start of a turn lets the captive roll', () => {
   const s = fresh(); s.phase = 'jail-choice'; s.players[0].jail = 2;
@@ -244,23 +248,32 @@ test('Turbo activates on landing, boosts movement, and expires at Start', () => 
   assert.equal(s.players[0].pos, 1);
   assert.equal(s.players[0].turbo, false);
 });
-test('Immunity prevents rent, tax, negative Chance and GAV, until Start', () => {
-  const activated = act(at(3), 'roll');
-  assert.equal(activated.players[0].immunity, true);
-  for (const pos of [4, 12, 15, 21]) {
-    const s = at(pos); s.players[0].immunity = true; s.properties[5].owner = 1;
-    const next = act(s, 'roll');
-    assert.equal(next.players[0].cash, 1500);
-    assert.equal(next.players[0].jail, 0);
-    assert.equal(next.loot, 0);
-    assert.equal(next.phase, 'end');
-  }
-  const s = at(31); s.players[0].immunity = true;
-  assert.equal(act(s, 'roll').players[0].immunity, false);
+test('Immunity cancels exactly three mixed penalties, persists across Start and refreshes on landing', () => {
+  let s=act(at(3),'roll');assert.equal(s.players[0].immunity,3);
+  const move=(pos,r=0)=>{s.players[0].pos=pos;s.phase='roll';s.pending=null;s.current=0;s.goal=100000;s=act(s,'roll',{},r);return s};
+  move(31);assert.equal(s.players[0].immunity,3);
+  s.properties[5].owner=1;s.properties[6].owner=1;const cash=s.players[0].cash,loot=s.loot;
+  move(4);assert.equal(s.players[0].immunity,2);assert.equal(s.players[0].cash,cash);
+  move(5);assert.equal(s.players[0].immunity,1);assert.equal(s.players[0].cash,cash);
+  move(21);assert.equal(s.players[0].immunity,0);assert.equal(s.players[0].cash,cash);assert.equal(s.loot,loot);
+  move(21);assert.equal(s.players[0].cash,cash-100);assert.equal(s.loot,loot+100);
+  move(3);assert.equal(s.players[0].immunity,3);
+});
+test('Chance loss, GAV and wheel draw each consume one shield, rewards do not',()=>{
+ const setup=(pos)=>{const s=at(pos);s.players[0].immunity=3;return s};
+ const randomTape=(first,second)=>{const tape=[first,second];return ()=>tape.shift()??0};
+ for(const [draw,remain,cash] of [[0,2,1500],[.99,3,1700]]){
+  const n=reduceGame(setup(12),'aGuest',{type:'roll',id:'chance-'+draw},randomTape(0,draw));assert.equal(n.players[0].immunity,remain);assert.equal(n.players[0].cash,cash);
+ }
+ let s=act(setup(15),'roll');assert.equal(s.players[0].jail,0);assert.equal(s.players[0].immunity,2);
+ for(const [prize,remain] of [[0,3],[3,2],[5,2]]){
+  s=setup(2);s.phase='wheel';s.pending={type:'wheel',actor:0};s=act(s,'wheel',{},(prize+.1)/6);
+  assert.equal(s.players[0].immunity,remain);assert.equal(s.players[0].jail,0);
+ }
 });
 test('Immunity does not prevent the penalty for a failed robbery', () => {
   const s = at(24, 'rob'); s.pending = { type: 'rob', actor: 0 };
-  s.players[0].immunity = true;
+  s.players[0].immunity = 3;
   const fail = act(s, 'rob-cash', { target: 1 }, .99);
   assert.equal(fail.players[0].jail, 1);
   assert.equal(fail.players[0].pos, 16);
@@ -339,4 +352,20 @@ test('Swiss passing or invalid plan leaves funds intact; legacy deposits retain 
  let n=act(s,'pillar-deposit',{amount:100});assert.equal(n.players[0].thirdPillar.multiplier,2);
  n.players[0].thirdPillar={amount:100,remaining:1};n.players[0].pos=31;n.phase='roll';n.pending=null;
  const before=n.players[0].cash;n=act(n,'roll');assert.equal(n.players[0].cash,before+600);
+});
+
+test('Swiss principal is part of wealth; only earned profit is added at maturity',()=>{
+ for(const turns of [2,3]){
+  let s=act(ownFamily(at(31),[12,19]),'roll');const before=wealth(s,0);
+  s=act(s,'pillar-deposit',{amount:200,turns});assert.equal(wealth(s,0),before);
+  for(let lap=1;lap<=turns;lap++){
+   s.players[0].pos=31;s.phase='roll';s.pending=null;s.current=0;
+   const prior=wealth(s,0);s=act(s,'roll');
+   assert.equal(wealth(s,0),prior+400+(lap===turns?200*(turns-1):0));
+  }
+ }
+});
+test('Legacy boolean shields and old GAV countdown migrate to new rules',()=>{
+ const s=fresh();s.players[0].immunity=true;s.players[0].jail=3;s.phase='jail-choice';s.pending={actor:0,type:'jail-choice',bail:300,resume:'end'};
+ const n=normalizeGame(s,room);assert.equal(n.players[0].immunity,3);assert.equal(n.players[0].jail,2);assert.equal(n.pending.bail,200);
 });
