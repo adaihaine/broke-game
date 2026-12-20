@@ -37,14 +37,14 @@ test('Local Grand bazar grants 150% of value including improvements only while I
  complete=false;assert.equal(ctx.saleValue(c),450);assert.equal(ctx.saleValue(c,true),300);
 });
 
-test('18 discounted properties retain all rents; both Athens monuments cost €600 and start at €150 rent',()=>{
+test('15 other properties retain their rents; Athens and New York have explicit base rents',()=>{
  const old=[0,140,0,160,0,260,240,270,0,300,320,0,340,0,380,400,0,380,400,360,0,430,0,450,0,470,490,500,0,580,610,0];
  const high=new Set(['jap','ist','ny','ath']);
  const round10=n=>Math.round(n/10)*10;
  const expectedPrice=old.map((n,i)=>[29,30].includes(i)?600:Math.round(n*85/1000)*10);
  assert.deepEqual(board.map(c=>c.price),expectedPrice);
  assert.deepEqual(board.map(c=>c.rentBase),old);
- const expectedRent=(i,full,level)=>round10(([29,30].includes(i)?150*(full?2.25:1):old[i]*(high.has(board[i].type)?(full?.36:.16):(full?.3:.12)))*(1+level));
+ const expectedRent=(i,full,level)=>round10(([25,26,27,29,30].includes(i)?({25:100,26:110,27:120,29:150,30:150})[i]*(full?2.25:1):old[i]*(high.has(board[i].type)?(full?.36:.16):(full?.3:.12)))*(1+level));
  for(const file of ['index.html','online-game.html']){
   const html=fs.readFileSync(new URL('../'+file,import.meta.url),'utf8');
   const a=html.indexOf('const rebalancedFamilies'),b=html.indexOf('\n',html.indexOf('].map((a,i)=>',a));

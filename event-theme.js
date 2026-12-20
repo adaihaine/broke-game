@@ -32,6 +32,13 @@ function themeEventModal(el,title) {
 function themeEventAction(button,label) {
   if(!label)return;
   const clean=String(label).replace(/^[^\p{L}]+/u,'');
+  const plan=/^Dépôt (triplé|doublé) · ([23]) tours$/.exec(clean);
+  if(plan){
+    button.classList.add('event-accept','pillar-plan');
+    button.setAttribute('aria-label','Dépôt '+plan[1]+', après '+plan[2]+' tours complets');
+    button.innerHTML='<span class="pillar-plan-title">Dépôt '+plan[1]+'</span><span class="pillar-plan-duration">'+plan[2]+' tours</span>';
+    return;
+  }
   if(/^(Refuser|Tout refuser|Annuler|Ne pas jouer|Rester en GAV|Passer(?: ce tour)?$)/i.test(clean))button.classList.add('event-reject');
   else if(/^(Acheter|Accepter|Confirmer|Déposer|Payer|Proposer|Améliorer)/i.test(clean))button.classList.add('event-accept');
   else if(/^(Retour|Fermer|Passer)/i.test(clean))button.classList.add('event-secondary');
@@ -73,7 +80,7 @@ function spinBrokeWheel(disc,index) {
 // A single choice of amount, with two clearly labeled investment horizons.
 function pillarDepositMarkup(cash,inputId,error='') {
   const max=Math.floor(cash);
-  return `<p>Tu possèdes la famille suisse. Choisis ton placement à chaque passage au Départ, avec un seul dépôt à la fois. Le capital placé compte dans ta fortune totale, pas les gains avant leur versement.</p><label for="${inputId}">Montant à déposer (€)<input id="${inputId}" type="number" inputmode="numeric" min="1" max="${max}" step="1" value="${Math.min(200,max)}"></label>${error?'<p role="alert">'+error+'</p>':''}`;
+  return `<div class="pillar-family-note">Tu possèdes la famille suisse.</div><p>À chaque passage au Départ, tu peux choisir un placement, avec un seul dépôt actif à la fois. Le capital investi compte dans ta fortune totale, pas les gains avant leur versement.</p><label for="${inputId}">Montant à déposer (€)<input id="${inputId}" type="number" inputmode="numeric" min="1" max="${max}" step="1" value="${Math.min(200,max)}"></label>${error?'<p role="alert">'+error+'</p>':''}`;
 }
 function onceWheelReward(run) {
   let completed=false;

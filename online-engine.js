@@ -1,4 +1,4 @@
-import { board, rentAmount } from './online-board.js?v=20261220-9';
+import { board, rentAmount } from './online-board.js?v=20261220-10';
 
 export const round10 = n => Math.round(n / 10) * 10;
 const clone = value => JSON.parse(JSON.stringify(value));

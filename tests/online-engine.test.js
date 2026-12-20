@@ -382,3 +382,12 @@ test('Athens monuments cost €600, charge €150 incomplete or €340 complete,
   next=act(s,'roll');assert.equal(next.players[0].cash,820);assert.equal(next.players[1].cash,2180);
  }
 });
+
+test('New York base rents follow board order: 100, 110, 120; complete family keeps its multiplier',()=>{
+ for(const [i,base,full] of [[25,100,230],[26,110,250],[27,120,270]]){
+  const s=at(i-1);s.properties[i].owner=1;
+  let next=act(s,'roll');assert.equal(next.players[0].cash,1500-base);assert.equal(next.players[1].cash,1500+base);
+  for(const id of [25,26,27])s.properties[id].owner=1;
+  next=act(s,'roll');assert.equal(next.players[0].cash,1500-full);assert.equal(next.players[1].cash,1500+full);
+ }
+});

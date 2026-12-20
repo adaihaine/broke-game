@@ -111,3 +111,22 @@ test('Both local game paths consume exactly three shield charges and leave the f
  }
  for(const file of ['index.html','online-game.html','salon.html','salon-v2.html'])assert.match(read(file),/<option value="3000" selected>/);
 });
+
+test('Swiss family confirmation is separate and deposit buttons use aligned title and duration',()=>{
+ const context=vm.createContext({});vm.runInContext(read('event-theme.js'),context);
+ const markup=context.pillarDepositMarkup(900,'amount');
+ assert.match(markup,/^<div class="pillar-family-note">Tu possèdes la famille suisse\.<\/div><p>À chaque passage/);
+ assert.equal((markup.match(/Tu possèdes la famille suisse/g)||[]).length,1);
+ for(const [label,title,duration] of [['Dépôt triplé · 3 tours','Dépôt triplé','3 tours'],['Dépôt doublé · 2 tours','Dépôt doublé','2 tours']]){
+  const classes=[],attrs={},button={classList:{add:(...args)=>classes.push(...args)},setAttribute:(k,v)=>attrs[k]=v};
+  context.themeEventAction(button,label);
+  assert.deepEqual(classes,['event-accept','pillar-plan']);
+  assert.equal(button.innerHTML,'<span class="pillar-plan-title">'+title+'</span><span class="pillar-plan-duration">'+duration+'</span>');
+  assert.equal(attrs['aria-label'],title+', après '+duration+' complets');
+ }
+ for(const f of ['index.html','online-game.html','online.js']){
+  const s=read(f);assert.match(s,/Dépôt triplé · 3 tours/);assert.match(s,/Dépôt doublé · 2 tours/);assert.doesNotMatch(s,/Déposer ×[23] ·/);
+ }
+ assert.match(read('index.html'),/b\.textContent\.includes\('Dépôt doublé'\)/);
+ assert.match(read('event-theme.css'),/button\.pillar-plan\{[^}]*grid-template-rows:1fr auto/);
+});
