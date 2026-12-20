@@ -36,3 +36,30 @@ test('Local Grand bazar grants 150% of value including improvements only while I
  assert.equal(ctx.saleValue(c),975);assert.equal(ctx.saleValue(c,true),975);
  complete=false;assert.equal(ctx.saleValue(c),450);assert.equal(ctx.saleValue(c,true),300);
 });
+
+test('All 20 property purchase prices decrease by 15% rounded to €10, while every rent remains identical',()=>{
+ const old=[0,140,0,160,0,260,240,270,0,300,320,0,340,0,380,400,0,380,400,360,0,430,0,450,0,470,490,500,0,580,610,0];
+ const high=new Set(['jap','ist','ny','ath']);
+ const round10=n=>Math.round(n/10)*10;
+ const expectedPrice=old.map(n=>Math.round(n*85/1000)*10);
+ assert.deepEqual(board.map(c=>c.price),expectedPrice);
+ assert.deepEqual(board.map(c=>c.rentBase),old);
+ const expectedRent=(i,full,level)=>round10(old[i]*(high.has(board[i].type)?(full?.36:.16):(full?.3:.12))*(1+level));
+ for(const file of ['index.html','online-game.html']){
+  const html=fs.readFileSync(new URL('../'+file,import.meta.url),'utf8');
+  const a=html.indexOf('const rebalancedFamilies'),b=html.indexOf('\n',html.indexOf('].map((a,i)=>',a));
+  const rentFn=html.match(/const rentFor=c=>[^;]+;/)[0];
+  const ctx=vm.createContext({round10,complete:()=>false});
+  vm.runInContext(html.slice(a,b)+'\n'+rentFn+'\nthis.board=cells;this.rentFor=rentFor;',ctx);
+  assert.deepEqual(Array.from(ctx.board,c=>c.price),expectedPrice);
+  assert.deepEqual(Array.from(ctx.board,c=>c.rentBase),old);
+  for(const full of [false,true])for(let i=0;i<32;i++)if(old[i]){
+   ctx.complete=()=>full;
+   const state={properties:board.map((c,j)=>({owner:j===i||full&&c.type===board[i].type?0:-1,level:0}))};
+   for(let level=0;level<=3;level++){
+    assert.equal(rent(state,i,level),expectedRent(i,full,level),board[i].name);
+    assert.equal(ctx.rentFor({...ctx.board[i],level}),expectedRent(i,full,level),file+' '+board[i].name);
+   }
+  }
+ }
+});

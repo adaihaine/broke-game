@@ -19,11 +19,11 @@ test('Guest first, host last: stable identities and playable first turn', () => 
 });
 test('Dice, purchase, handoff and replay on another phone', () => {
   let s = act(fresh(), 'roll'); assert.equal(s.roll, 1);
-  s = act(s, 'buy'); assert.equal(s.properties[1].owner, 0); assert.equal(s.players[0].cash, 1360);
+  s = act(s, 'buy'); assert.equal(s.properties[1].owner, 0); assert.equal(s.players[0].cash, 1380);
   s = act(s, 'next'); assert.equal(s.current, 1);
   const resumed = normalizeGame(JSON.parse(JSON.stringify(s)), room);
   s = act(resumed, 'roll'); assert.equal(s.players[1].cash, 1480);
-  assert.equal(s.players[0].cash, 1380); assert.equal(s.phase, 'end');
+  assert.equal(s.players[0].cash, 1400); assert.equal(s.phase, 'end');
 });
 test('Duplicate action id cannot apply purchase twice', () => {
   const s = act(fresh(), 'roll'), action = { id: 'buy-once', type: 'buy' };
@@ -66,13 +66,13 @@ test('Bail at the start of a turn lets the captive roll', () => {
 });
 test('Property management, complete-family rent and upgrades', () => {
   let s = fresh(); s.properties[1].owner = 0; s.properties[3].owner = 0;
-  s = act(s, 'upgrade', { cell: 1 }); assert.equal(s.properties[1].level, 1); assert.equal(s.players[0].cash, 1430);
+  s = act(s, 'upgrade', { cell: 1 }); assert.equal(s.properties[1].level, 1); assert.equal(s.players[0].cash, 1440);
   s = act(s, 'sell', { cell: 1 }); assert.equal(s.properties[1].owner, -1); assert.equal(s.properties[1].level, 0);
   assert.throws(() => act(s, 'upgrade', { cell: 1 }));
 });
 test('Mandatory debt liquidation resumes the turn', () => {
   const s = fresh(); s.phase = 'debt'; s.pending = { type: 'debt', actor: 0 }; s.players[0].cash = -30; s.properties[1].owner = 0;
-  const next = act(s, 'sell', { cell: 1 }); assert.equal(next.players[0].cash, 70); assert.equal(next.phase, 'end');
+  const next = act(s, 'sell', { cell: 1 }); assert.equal(next.players[0].cash, 50); assert.equal(next.phase, 'end');
 });
 test('Forced debt sales exclude improvements and repeat until solvent', () => {
   const s = at(21);
@@ -81,7 +81,7 @@ test('Forced debt sales exclude improvements and repeat until solvent', () => {
   let next = act(s, 'roll');
   assert.equal(next.phase, 'debt');
   next = act(next, 'sell', { cell: 1 });
-  assert.equal(next.players[0].cash, 35);
+  assert.equal(next.players[0].cash, 15);
   assert.equal(next.phase, 'end');
 });
 test('Bankruptcy skips the player without adding their assets to the jackpot', () => {
@@ -302,7 +302,7 @@ test('Paris adds 100 to both Start rewards; Swiss offers deposit on crossing and
   n=act(act(s,'roll',{},.2),'pass');assert.equal(n.phase,'purchase');
 });
 test('London discount is 40% on improvements, nominal wealth unchanged',()=>{
-  let s=ownFamily(fresh(),[9,10,1,3]);let n=act(s,'upgrade',{cell:1});assert.equal(n.players[0].cash,1458);assert.equal(n.properties[1].level,1);
+  let s=ownFamily(fresh(),[9,10,1,3]);let n=act(s,'upgrade',{cell:1});assert.equal(n.players[0].cash,1464);assert.equal(n.properties[1].level,1);
 });
 test('Egypt earns extra 25% of any recovered jackpot without reducing other player payout',()=>{
  let s=ownFamily(at(7),[14,15],1);s.loot=400;let n=act(s,'roll');assert.equal(n.players[0].cash,1900);assert.equal(n.players[1].cash,1600);assert.equal(n.loot,0);
@@ -315,9 +315,9 @@ test('Japanese reroll is optional, definitive, and resets at next Start',()=>{
 });
 test('Istanbul sale at 150% including improvements; loss of family disables bonus',()=>{
  let s=ownFamily(fresh(),[21,23,1]);s.properties[1].level=1;
- let n=act(s,'sell',{cell:1});assert.equal(n.players[0].cash,1815);
- n=act(n,'sell',{cell:21});assert.equal(n.players[0].cash,2460);
- n=act(n,'sell',{cell:23});assert.equal(n.players[0].cash,2780);
+ let n=act(s,'sell',{cell:1});assert.equal(n.players[0].cash,1770);
+ n=act(n,'sell',{cell:21});assert.equal(n.players[0].cash,2325);
+ n=act(n,'sell',{cell:23});assert.equal(n.players[0].cash,2595);
 });
 test('New York success thresholds and Athens rent reduction',()=>{
  let s=ownFamily(at(24,'rob'),[25,26,27]);s.pending={type:'rob',actor:0};s.properties[5].owner=1;

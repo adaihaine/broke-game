@@ -1,4 +1,4 @@
-import { board, rentRate } from './online-board.js?v=20261217-33';
+import { board, rentRate } from './online-board.js?v=20261220-8';
 
 export const round10 = n => Math.round(n / 10) * 10;
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -12,7 +12,7 @@ export const robberyChance = (s,player,property=false) => hasFamily(s,player,'ny
 const chanceGain = (s,amount) => amount>0&&hasFamily(s,s.current,'esp')?amount*2:amount;
 export const saleValue = (s, i, debt=false) => hasFamily(s,s.properties[i].owner,'ist') ? Math.round((board[i].price+s.properties[i].level*baseUpgradeCost(i))*1.5) : round10(board[i].price*.7)+(debt?0:s.properties[i].level*round10(baseUpgradeCost(i)*.7));
 export const complete = (s, i) => s.properties[i].owner >= 0 && board.every((c, j) => c.type !== board[i].type || s.properties[j].owner === s.properties[i].owner);
-export const rent = (s, i, level = s.properties[i].level) => round10(board[i].price * rentRate(board[i].type, complete(s, i)) * (1 + level));
+export const rent = (s, i, level = s.properties[i].level) => round10(board[i].rentBase * rentRate(board[i].type, complete(s, i)) * (1 + level));
 export const wealth = (s, player) => s.players[player].cash + (s.players[player].thirdPillar?.amount??0) + owned(s, player).reduce((total, i) => total + board[i].price + s.properties[i].level * baseUpgradeCost(i), 0);
 export const actor = s => s.pending?.actor ?? s.current;
 const record = (s, text) => { s.message = text; s.logs = [text, ...(s.logs || [])].slice(0, 30); };
