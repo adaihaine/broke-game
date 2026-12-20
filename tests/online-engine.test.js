@@ -369,3 +369,16 @@ test('Legacy boolean shields and old GAV countdown migrate to new rules',()=>{
  const s=fresh();s.players[0].immunity=true;s.players[0].jail=3;s.phase='jail-choice';s.pending={actor:0,type:'jail-choice',bail:300,resume:'end'};
  const n=normalizeGame(s,room);assert.equal(n.players[0].immunity,3);assert.equal(n.players[0].jail,2);assert.equal(n.pending.bail,200);
 });
+
+test('Athens monuments cost €600, charge €150 incomplete or €340 complete, and retain the defensive bonus',()=>{
+ for(const i of [29,30]){
+  const n=act(at(i-1),'roll');assert.equal(n.pending.cell,i);
+  const bought=act(n,'buy');assert.equal(bought.players[0].cash,900);assert.equal(bought.properties[i].owner,0);
+  const s=at(i-1);s.properties[i].owner=1;
+  let next=act(s,'roll');assert.equal(next.players[0].cash,1350);assert.equal(next.players[1].cash,1650);
+  s.properties[29].owner=1;s.properties[30].owner=1;
+  next=act(s,'roll');assert.equal(next.players[0].cash,1160);assert.equal(next.players[1].cash,1840);
+  s.properties[i].level=1;
+  next=act(s,'roll');assert.equal(next.players[0].cash,820);assert.equal(next.players[1].cash,2180);
+ }
+});
