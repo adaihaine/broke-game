@@ -97,18 +97,18 @@
 #modal:not(.reward-popup):not(.wheel-popup) > .view-board-btn:not(:disabled){display:block!important;visibility:visible!important;position:sticky!important;bottom:0!important;z-index:5!important;width:100%!important;max-width:none!important;min-height:44px!important;margin:14px auto 0!important;background:#24354d!important;color:#f2f6ff!important;border:1px solid #7086a3!important;box-shadow:0 -4px 12px #111b2c88!important;animation:none!important;}
 #modal.wheel-popup:has(#modalactions>button:not(:disabled)) > .view-board-btn:not(:disabled){display:block!important;visibility:visible!important;}
 
-/* BROKE: subdued, consistent decision colors; casino chips retain their meaning. */
+/* BROKE: vibrant, consistent decision colors; casino chips retain their meaning. */
 #modal #modalactions>button.event-accept:not(.property-choice):not(.casino-bet),
 #modal.purchase-modal #modalactions>button:first-child,
 .exit-dialog .exit-resume{
- background:linear-gradient(145deg,#37795b,#23513f)!important;color:#f5fff8!important;
- border:1.5px solid #78a98e!important;box-shadow:0 3px 0 #152f25,0 6px 12px #0003!important;filter:none!important;animation:none!important;
+ background:linear-gradient(155deg,#1dab4e 0%,#10883e 45%,#096832 100%)!important;color:#f5fff8!important;
+ border:1.5px solid #70db91!important;box-shadow:0 3px 0 #064d25,0 6px 12px #0004!important;filter:none!important;animation:none!important;
 }
 #modal #modalactions>button.event-reject:not(.property-choice):not(.casino-bet),
 #modal.purchase-modal #modalactions>button:nth-child(2),
 .exit-dialog .exit-confirm{
- background:linear-gradient(145deg,#934957,#642d3b)!important;color:#fff4f5!important;
- border:1.5px solid #bd7d88!important;box-shadow:0 3px 0 #3f2028,0 6px 12px #0003!important;filter:none!important;animation:none!important;
+ background:linear-gradient(155deg,#ed4e5e 0%,#ce263e 45%,#a31932 100%)!important;color:#fff4f5!important;
+ border:1.5px solid #ff8b98!important;box-shadow:0 3px 0 #780f24,0 6px 12px #0004!important;filter:none!important;animation:none!important;
 }
 #modal>button.view-board-btn:not(:disabled){
  display:block!important;visibility:visible!important;position:sticky!important;bottom:0!important;
@@ -141,8 +141,8 @@
 @media(prefers-reduced-motion:reduce){#modal .wheel-disc{transition:none!important}}
 /* Override the specific themed-event default button styling as well. */
 #modal.event-modal:not(.wheel-popup):not(.reward-popup) #modalactions>button.event-accept:not(.property-choice):not(.casino-bet){
- background:linear-gradient(145deg,#37795b,#23513f)!important;color:#f5fff8!important;border:1.5px solid #78a98e!important;box-shadow:0 3px 0 #152f25,0 6px 12px #0003!important;
+ background:linear-gradient(155deg,#1dab4e 0%,#10883e 45%,#096832 100%)!important;color:#f5fff8!important;border:1.5px solid #70db91!important;box-shadow:0 3px 0 #064d25,0 6px 12px #0004!important;
 }
 #modal.event-modal:not(.wheel-popup):not(.reward-popup) #modalactions>button.event-reject:not(.property-choice):not(.casino-bet){
- background:linear-gradient(145deg,#934957,#642d3b)!important;color:#fff4f5!important;border:1.5px solid #bd7d88!important;box-shadow:0 3px 0 #3f2028,0 6px 12px #0003!important;
+ background:linear-gradient(155deg,#ed4e5e 0%,#ce263e 45%,#a31932 100%)!important;color:#fff4f5!important;border:1.5px solid #ff8b98!important;box-shadow:0 3px 0 #780f24,0 6px 12px #0004!important;
 }
