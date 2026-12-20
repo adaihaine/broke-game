@@ -139,3 +139,10 @@
 #modal.wheel-popup #modalactions button{background:linear-gradient(145deg,#ffe38c,#ffd45b)!important;border:1px solid #e5c478!important;box-shadow:0 3px 0 #92723a!important;animation:none!important;color:#182438!important;min-height:48px!important;font-size:17px!important;padding:12px!important}
 #modal.reward-popup .wheel-result{color:#ffda61!important;text-shadow:none!important;font-size:clamp(25px,7vw,45px)!important;padding:12px 0!important}
 @media(prefers-reduced-motion:reduce){#modal .wheel-disc{transition:none!important}}
+/* Override the specific themed-event default button styling as well. */
+#modal.event-modal:not(.wheel-popup):not(.reward-popup) #modalactions>button.event-accept:not(.property-choice):not(.casino-bet){
+ background:linear-gradient(145deg,#37795b,#23513f)!important;color:#f5fff8!important;border:1.5px solid #78a98e!important;box-shadow:0 3px 0 #152f25,0 6px 12px #0003!important;
+}
+#modal.event-modal:not(.wheel-popup):not(.reward-popup) #modalactions>button.event-reject:not(.property-choice):not(.casino-bet){
+ background:linear-gradient(145deg,#934957,#642d3b)!important;color:#fff4f5!important;border:1.5px solid #bd7d88!important;box-shadow:0 3px 0 #3f2028,0 6px 12px #0003!important;
+}
