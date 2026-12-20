@@ -314,3 +314,29 @@ test('New York success thresholds and Athens rent reduction',()=>{
  assert.equal(act(s,'rob-property',{cell:5},.5).players[0].jail,2);
  s=ownFamily(at(4),[29,30]);s.properties[5].owner=1;let n=act(s,'roll');assert.equal(n.players[0].cash,1485);assert.equal(n.players[1].cash,1515);
 });
+
+test('Swiss plans pay exactly ×2 after two laps or ×3 after three, with no early payout',()=>{
+ for(const turns of [2,3]){
+  let s=ownFamily(at(31),[12,19]);s=act(s,'roll');
+  s=act(s,'pillar-deposit',{amount:100,turns});
+  assert.deepEqual(s.players[0].thirdPillar,{amount:100,remaining:turns,multiplier:turns});
+  assert.equal(s.players[0].cash,1800);
+  for(let lap=1;lap<=turns;lap++){
+   // Isolate each subsequent natural crossing; ordinary turns cannot mature the deposit.
+   s.players[0].pos=31;s.phase='roll';s.pending=null;s.current=0;
+   const before=s.players[0].cash;s=act(s,'roll');
+   assert.equal(s.players[0].cash,before+400+(lap===turns?100*turns:0));
+   if(lap<turns)assert.equal(s.players[0].thirdPillar.remaining,turns-lap);
+   else {assert.equal(s.players[0].thirdPillar,null);assert.equal(s.pending.kind,'third-pillar');s=act(s,'pass');assert.equal(s.players[0].thirdPillar,null)}
+  }
+ }
+});
+test('Swiss passing or invalid plan leaves funds intact; legacy deposits retain original promise',()=>{
+ const s=act(ownFamily(at(31),[12,19]),'roll');
+ for(const turns of [1,4,0,null,'2'])assert.throws(()=>act(s,'pillar-deposit',{amount:100,turns}),/placement/);
+ assert.equal(act(s,'pass').players[0].cash,s.players[0].cash);
+ assert.equal(act(s,'pass').players[0].thirdPillar,null);
+ let n=act(s,'pillar-deposit',{amount:100});assert.equal(n.players[0].thirdPillar.multiplier,2);
+ n.players[0].thirdPillar={amount:100,remaining:1};n.players[0].pos=31;n.phase='roll';n.pending=null;
+ const before=n.players[0].cash;n=act(n,'roll');assert.equal(n.players[0].cash,before+600);
+});

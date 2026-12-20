@@ -4,7 +4,7 @@ export const round10 = n => Math.round(n / 10) * 10;
 const clone = value => JSON.parse(JSON.stringify(value));
 const require = (condition, message) => { if (!condition) throw Error(message); };
 const owned = (s, player) => s.properties.map((p, i) => p.owner === player ? i : -1).filter(i => i >= 0);
-export const familyRules = {"esp":"🇪🇸 La bonne étoile : gains positifs de Chance et de la Roue doublés.","par":"🇫🇷 Tourisme de luxe : +100 € à chaque passage au Départ.","lon":"🇬🇧 Place financière : −40 % sur toutes les améliorations.","ch":"🇨🇭 Troisième pilier : dépôt à chaque passage au Départ, rendement ×2 après trois tours.","egy":"🇪🇬 Trésor des pharaons : 25 % du Butin récupéré par un adversaire ; 125 % si tu le récupères.","jap":"🇯🇵 Maîtrise du destin : une relance du dé par tour de plateau ; second résultat définitif.","ist":"🇹🇷 Grand bazar : revente à la banque à 150 % de la valeur, améliorations comprises.","ny":"🇺🇸 Crime organisé : 55 % de réussite au braquage d’argent et 50 % au braquage de propriété.","ath":"🇬🇷 Protection des dieux : loyers versés aux adversaires divisés par deux."};
+export const familyRules = {"esp":"🇪🇸 La bonne étoile : gains positifs de Chance et de la Roue doublés.","par":"🇫🇷 Tourisme de luxe : +100 € à chaque passage au Départ.","lon":"🇬🇧 Place financière : −40 % sur toutes les améliorations.","ch":"🇨🇭 Troisième pilier : dépôt à chaque passage au Départ, rendement ×3 après trois tours ou ×2 après deux tours complets.","egy":"🇪🇬 Trésor des pharaons : 25 % du Butin récupéré par un adversaire ; 125 % si tu le récupères.","jap":"🇯🇵 Maîtrise du destin : une relance du dé par tour de plateau ; second résultat définitif.","ist":"🇹🇷 Grand bazar : revente à la banque à 150 % de la valeur, améliorations comprises.","ny":"🇺🇸 Crime organisé : 55 % de réussite au braquage d’argent et 50 % au braquage de propriété.","ath":"🇬🇷 Protection des dieux : loyers versés aux adversaires divisés par deux."};
 export const hasFamily = (s, player, type) => player>=0 && !s.players[player]?.bankrupt && board.some(c=>c.type===type && c.price) && board.every((c,i)=>c.type!==type || s.properties[i].owner===player);
 export const baseUpgradeCost = i => round10(board[i].price * .5);
 export const upgradeCost = (i,s,player=s?.properties[i].owner) => Math.round(baseUpgradeCost(i)*(s&&hasFamily(s,player,'lon')?.6:1));
@@ -77,7 +77,7 @@ function jail(s, turns) {
 const others = s => s.properties.map((p, i) => p.owner >= 0 && p.owner !== s.current ? i : -1).filter(i => i >= 0 && !s.players[s.properties[i].owner].bankrupt);
 const eligibleRobbery = s => others(s).filter(i => !complete(s, i));
 function swissComplete(s, player) { const ids=board.filter(c=>c.type==='ch').map(c=>c.i); return ids.length===2 && ids.every(i=>s.properties[i].owner===player); }
-function advanceThirdPillar(s, p) { if(!p.thirdPillar)return; if(--p.thirdPillar.remaining===0){const amount=p.thirdPillar.amount*2;p.thirdPillar=null;p.cash+=amount;record(s, '🇨🇭 '+p.name+' récupère '+amount+' € de son troisième pilier !');} }
+function advanceThirdPillar(s, p) { if(!p.thirdPillar)return; if(--p.thirdPillar.remaining===0){const amount=p.thirdPillar.amount*(p.thirdPillar.multiplier??2);p.thirdPillar=null;p.cash+=amount;record(s, '🇨🇭 '+p.name+' récupère '+amount+' € de son troisième pilier !');} }
 function feedback(s,type,amount,caption){s.lastAction.caseFeedback={type,amount,caption};}
 function land(s, random, exactStart=false) {
   const p = s.players[s.current], i = p.pos, cell = board[i], property = s.properties[i];
@@ -223,7 +223,11 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
   } else if (action.type === 'pillar-deposit') {
     at('deal'); require(pending?.kind==='third-pillar' && swissComplete(s,player) && !p.thirdPillar, 'Troisième pilier indisponible.');
     const amount=action.amount; require(Number.isSafeInteger(amount) && amount>0 && amount<=p.cash, 'Montant invalide.');
-    p.cash-=amount; p.thirdPillar={amount,remaining:3};record(s,p.name+' dépose '+amount+' € dans son troisième pilier.');land(s,random);
+    // An omitted plan is accepted only for an older client, preserving its original ×2/3-turn promise.
+    const turns=action.turns===undefined?3:action.turns, multiplier=action.turns===undefined?2:turns;
+    require(turns===2||turns===3,'Choix de placement invalide.');
+    p.cash-=amount; p.thirdPillar={amount,remaining:turns,multiplier};
+    record(s,p.name+' dépose '+amount+' € dans son troisième pilier (×'+multiplier+' après '+turns+' tours).');land(s,random);
   } else if (action.type === 'buy') {
     at('purchase'); const i = pending.cell;
     require(s.properties[i].owner === -1 && p.cash >= board[i].price, 'Achat impossible.');

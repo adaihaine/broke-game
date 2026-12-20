@@ -4,7 +4,7 @@ import { initializeFirestore, doc, onSnapshot, runTransaction } from 'https://ww
 import { firebaseConfig } from './firebase-config.js';
 import { createRoomClient, encodeValue, decodeDocument } from './online-sync.js?v=20261123-2';
 import { board } from './online-board.js?v=20261217-33';
-import { createGame, normalizeGame, reduceGame, actor, complete, rent, upgradeCost, saleValue, wealth, round10, familyRules, hasFamily } from './online-engine.js?v=20261217-34';
+import { createGame, normalizeGame, reduceGame, actor, complete, rent, upgradeCost, saleValue, wealth, round10, familyRules, hasFamily } from './online-engine.js?v=20261220-5';
 
 import { currentRoom, clearOldRoomCache, ROOM_STORAGE_KEY } from "./room-generation.js?v=20261217-31";
 clearOldRoomCache(localStorage);
@@ -37,7 +37,7 @@ if (roomId) {
   $('board').after($('peekreturn'));
   banner.textContent = 'Connexion au salon ' + roomId + '…';
   $('restart').onclick = () => {
-    const back = () => { location.href = './salon.html?v=20261220-1'; };
+    const back = () => { location.href = './salon.html?v=20261220-5'; };
     if (!state || state.gameOver || state.players[myIndex()]?.bankrupt) back();
     else window.showExitDialog(back, { title: 'Retourner au salon ?', message: 'Tu vas quitter le plateau en cours. Tu pourras rejoindre la partie depuis le salon.', confirmLabel: 'Retour au salon' });
   };
@@ -65,7 +65,7 @@ function showError(error) {
   $('actions').appendChild(line);
 }
 function acceptRoom(data) {
-  if (!currentRoom(data)) { localStorage.removeItem(ROOM_STORAGE_KEY); location.replace("./salon.html?v=20261220-1&expired=1"); return; }
+  if (!currentRoom(data)) { localStorage.removeItem(ROOM_STORAGE_KEY); location.replace("./salon.html?v=20261220-5&expired=1"); return; }
   if (state && (data.gameRevision || 0) < revision) return;
   if (!data.players?.[uid]) {
     connected = false;
@@ -306,8 +306,10 @@ function renderDecision() {
       target=modal('🇯🇵 Maîtrise du destin', '<p>Résultat : <b style="font-size:2em">'+pending.roll+'</b></p><p>Une relance disponible jusqu’au prochain Départ. Le second résultat est définitif.</p>');
       act('Conserver '+pending.roll,'keep-roll',{},target);act('🎲 Relancer','reroll',{},target);break;
     case 'third-pillar':
-      target=modal('🇨🇭 Évasion fiscale · Troisième pilier', '<p>Dépose tes liquidités et récupère le double après trois tours complets du plateau.</p><label>Montant (€)<input id="online-pillar" type="number" min="1" max="'+Math.floor(p.cash)+'" step="1" value="'+Math.min(200,Math.floor(p.cash))+'"></label>');
-      act('Déposer','pillar-deposit',()=>({amount:Number($('online-pillar').value)}),target);act('Passer','pass',{},target);break;
+      target=modal('🇨🇭 Évasion fiscale · Troisième pilier',window.pillarDepositMarkup(p.cash,'online-pillar'));
+      act('Déposer ×3 · 3 tours','pillar-deposit',()=>({amount:Number($('online-pillar').value),turns:3}),target);
+      act('Déposer ×2 · 2 tours','pillar-deposit',()=>({amount:Number($('online-pillar').value),turns:2}),target);
+      act('Passer','pass',{},target);break;
     case 'purchase': {
       const cell = board[pending.cell];
       const price = money(cell.price), cost = money(rent(state, pending.cell));
@@ -425,7 +427,7 @@ function render() {
   if (state.gameOver) {
     const winner = state.winner ?? state.players.map((p, i) => ({ i, w: wealth(state, i) })).filter(x => !state.players[x.i].bankrupt).sort((a, b) => b.w - a.w)[0]?.i;
     $('message').textContent = state.message || '🏆 ' + state.players[winner]?.name + ' gagne !';
-    const returnToLobby = () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261220-1'; };
+    const returnToLobby = () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261220-5'; };
     button('Retour au salon', returnToLobby, $('actions'), true);
     if (winner !== undefined) window.onlineVictory(winner, returnToLobby);
   } else {
@@ -453,7 +455,7 @@ function render() {
     if (!state.gameOver) button('🚪 Abandonner', () => {
       window.showExitDialog(() => send('quit'), { message: 'Si tu quittes la partie, tes propriétés seront libérées et tu ne pourras plus jouer.' });
     }, dock, connected && !busy);
-  } else button('Quitter le plateau', () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261220-1'; }, dock, true);
+  } else button('Quitter le plateau', () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261220-5'; }, dock, true);
   if (renderedLogs !== state.logs) {
     history.replaceChildren();
     state.logs.forEach(text => { const line = document.createElement('div'); line.textContent = text; history.appendChild(line); });
@@ -490,20 +492,14 @@ async function playOutcome(action) {
       window.spinBrokeWheel(disc,action.prize);
       button('🎡 Lancer la roue', () => {}, actions, false);
       if (!reduced) await rollPause(3400);
-      const [icon] = wheelPrizes[action.prize], label=wheelLabel(action.prize,action.player), cashPrize = action.prize===0||action.prize===4;
-      const reward = modal('🎡 Résultat', '<div class="wheel-result">'+icon+' '+label+'</div>'+ (cashPrize?'<div class="reward-countdown">Passage automatique dans <span id="reward-seconds">3</span> s…<div class="reward-progress"><div style="width:100%"></div></div></div>':'<p class="reward-countdown">Suite automatique dans 3 secondes…</p>'));
+      const [icon] = wheelPrizes[action.prize], label=wheelLabel(action.prize,action.player);
+      const reward = modal('🎡 Résultat', '<div class="wheel-result">'+icon+' '+label+'</div>');
       $('modal').classList.add('reward-popup');
-      // Outcome is already committed; show the board without changing the state.
-      const resume=$('peekreturn'), previousResume=resume.onclick;
-      const view=$('modal').querySelector('.view-board-btn');
-      view.onclick=()=>{$('modalwrap').classList.add('hidden');resume.textContent='↩ Revenir au résultat';resume.classList.remove('hidden');};
-      resume.onclick=()=>{$('modalwrap').classList.remove('hidden');resume.classList.add('hidden');};
-
+      $('modal').querySelector('.view-board-btn')?.remove();
       let skip;
       const skipped = new Promise(resolve => { skip = resolve; });
       button('Passer →', skip, reward, true);
-      const deadline=Date.now()+3000, interval=setInterval(()=>{if($('reward-seconds'))$('reward-seconds').textContent=Math.max(0,Math.ceil((deadline-Date.now())/1000))},200);
-      try { await Promise.race([rollPause(3000), skipped]); } finally { clearInterval(interval); resume.onclick=previousResume; resume.classList.add('hidden'); }
+      await Promise.race([rollPause(3000), skipped]);
       if (action.prize === 1) {
         $('modalwrap').classList.add('hidden');
         const player=state.players[action.player], type=board[player?.pos]?.type;

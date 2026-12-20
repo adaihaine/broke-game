@@ -56,3 +56,33 @@ test('Each salon changes the hint according to the join state',()=>{
   context.setJoinMode(false);assert.equal(nodes.hidden,true);assert.equal(nodes.expanded,'false');assert.match(nodes['entry-hint'].textContent,/Crée un salon/);
  }
 });
+
+test('Wheel result can be skipped immediately or on the three-second deadline, never twice',()=>{
+ for(const file of ['index.html','online-game.html']){
+  const source=read(file), start=source.indexOf('let rewardTimeout=null;'),end=source.indexOf('function wheelOfFortune()',start);
+  for(const manual of [true,false]){
+   let callback,deadline,prizeCount=0,ms,closed=0;
+   const modal={classList:{add(){},contains(){return true}},querySelector(){return {remove(){}}}};
+   const holder={};
+   const context=vm.createContext({$:id=>id==='modal'?modal:holder,clearTimeout(){},setTimeout(fn,t){deadline=fn;ms=t;return 1},gameDelay(fn,t){deadline=fn;ms=t;return 1},close(){closed++},popup(title,body,items){assert.doesNotMatch(body,/Suite automatique/);assert.equal(items.length,1);assert.match(items[0][0],/Passer/);callback=items[0][1]}});
+   vm.runInContext(read('event-theme.js'),context);vm.runInContext(source.slice(start,end),context);
+   context.showWheelResult('Carte Chance',()=>prizeCount++);assert.equal(ms,3000);
+   if(manual)callback();deadline();callback();assert.equal(prizeCount,1);
+  }
+ }
+});
+test('Local Swiss deposit options resume play, mature on the correct lap and preserve legacy rewards',()=>{
+ for(const file of ['index.html','online-game.html']){
+  const source=read(file),a=source.indexOf('function advanceThirdPillar('),b=source.indexOf('\nfunction land(',a);
+  for(const choice of [0,1,2]){
+   const player={cash:500,name:'Joueur'},players=[player];let options,resumed=0;
+   const context=vm.createContext({players,current:0,active:()=>player,ownsSwissFamily:()=>true,$:()=>({value:'100'}),buttons(){},cashChange(i,v){players[i].cash+=v},addlog(){},say(){},money:String,finish(){resumed++},popup(title,body,items){options=items}});
+   vm.runInContext(read('event-theme.js'),context);vm.runInContext(source.slice(a,b),context);
+   context.thirdPillarPrompt();assert.equal(options.length,3);options[choice][1]();assert.equal(resumed,1);
+   if(choice===2){assert.equal(player.cash,500);continue}
+   const laps=choice===0?3:2;assert.equal(player.cash,400);
+   for(let i=1;i<=laps;i++){context.advanceThirdPillar(0);assert.equal(player.cash,400+(i===laps?100*laps:0))}
+   assert.equal(player.thirdPillar,null);context.advanceThirdPillar(0);assert.equal(player.cash,400+100*laps);
+  }
+ }
+});

@@ -8,9 +8,11 @@ function eventThemeFor(title) {
   if (/^(Roue de la chance|Résultat$)/i.test(clean) && /🎡/.test(title)) return 'wheel';
   if (/^Turbo/i.test(clean)) return 'turbo';
   if (/^Immunité/i.test(clean)) return 'immunity';
+  if (/^Évasion fiscale/i.test(clean)) return 'pillar';
   return '';
 }
 function eventArt(type) {
+  if(type==='pillar') return '🇨🇭';
   if(type==='chance') return '<span class="event-chance-card" aria-hidden="true"><span>♣</span></span>';
   if(type==='tax') return '<span class="event-tax-art" aria-hidden="true">'+boardSymbol('loot')+'<b>−</b></span>';
   return boardSymbol(type);
@@ -65,4 +67,15 @@ function spinBrokeWheel(disc,index) {
   disc.parentElement.classList.add('wheel-spinning');
   void disc.offsetWidth;
   disc.style.transform=`rotate(${1800-index*60}deg)`;
+}
+
+
+// A single choice of amount, with two clearly labeled investment horizons.
+function pillarDepositMarkup(cash,inputId,error='') {
+  const max=Math.floor(cash);
+  return `<p>Tu possèdes la famille suisse. Choisis ton placement à chaque passage au Départ, avec un seul dépôt à la fois.</p><label for="${inputId}">Montant à déposer (€)<input id="${inputId}" type="number" inputmode="numeric" min="1" max="${max}" step="1" value="${Math.min(200,max)}"></label>${error?'<p role="alert">'+error+'</p>':''}`;
+}
+function onceWheelReward(run) {
+  let completed=false;
+  return ()=>{if(completed)return;completed=true;run()};
 }
