@@ -96,3 +96,46 @@
 /* Keep board consultation visible in every interactive decision, including long mobile dialogs. */
 #modal:not(.reward-popup):not(.wheel-popup) > .view-board-btn:not(:disabled){display:block!important;visibility:visible!important;position:sticky!important;bottom:0!important;z-index:5!important;width:100%!important;max-width:none!important;min-height:44px!important;margin:14px auto 0!important;background:#24354d!important;color:#f2f6ff!important;border:1px solid #7086a3!important;box-shadow:0 -4px 12px #111b2c88!important;animation:none!important;}
 #modal.wheel-popup:has(#modalactions>button:not(:disabled)) > .view-board-btn:not(:disabled){display:block!important;visibility:visible!important;}
+
+/* BROKE: subdued, consistent decision colors; casino chips retain their meaning. */
+#modal #modalactions>button.event-accept:not(.property-choice):not(.casino-bet),
+#modal.purchase-modal #modalactions>button:first-child,
+.exit-dialog .exit-resume{
+ background:linear-gradient(145deg,#37795b,#23513f)!important;color:#f5fff8!important;
+ border:1.5px solid #78a98e!important;box-shadow:0 3px 0 #152f25,0 6px 12px #0003!important;filter:none!important;animation:none!important;
+}
+#modal #modalactions>button.event-reject:not(.property-choice):not(.casino-bet),
+#modal.purchase-modal #modalactions>button:nth-child(2),
+.exit-dialog .exit-confirm{
+ background:linear-gradient(145deg,#934957,#642d3b)!important;color:#fff4f5!important;
+ border:1.5px solid #bd7d88!important;box-shadow:0 3px 0 #3f2028,0 6px 12px #0003!important;filter:none!important;animation:none!important;
+}
+#modal>button.view-board-btn:not(:disabled){
+ display:block!important;visibility:visible!important;position:sticky!important;bottom:0!important;
+ width:100%!important;min-height:44px!important;margin:12px auto 0!important;
+ color:#f2f6ff!important;background:#24354d!important;border:1px solid #7086a3!important;box-shadow:0 -4px 12px #111b2c88!important;animation:none!important;
+}
+#modal>button.view-board-btn:disabled{display:none!important}
+.peek-property-dialog{max-height:85dvh;overflow:auto;text-align:left}
+.peek-property-dialog .property-sheet{margin:12px 0}
+#modal.event-modal[data-event-theme="wheel"]{
+ background:radial-gradient(ellipse at 50% 5%,#254b43,#18273b 50%,#111b2c 87%)!important;
+ border:1px solid #658d7e!important;border-radius:20px!important;
+ box-shadow:0 18px 48px #0009!important;max-width:460px!important;
+}
+#modal .wheel-shell{width:min(310px,72vw,39dvh)!important;aspect-ratio:1;margin:24px auto 12px!important;position:relative}
+#modal .wheel-disc{
+ border:7px solid #d5b66c!important;
+ background:conic-gradient(from -30deg,#38765a 0deg 60deg,#315471 60deg 120deg,#8c733c 120deg 180deg,#7e3e4c 180deg 240deg,#286052 240deg 300deg,#414d65 300deg 360deg)!important;
+ box-shadow:0 0 0 2px #f4dc9b,0 6px 18px #0008,inset 0 0 0 2px #ebce8f!important;
+ transition:transform 3.3s cubic-bezier(.15,.65,.14,1)!important;
+}
+#modal .wheel-disc::after{inset:-5px!important;background:repeating-conic-gradient(from -30deg,#fff1bc 0deg 2deg,transparent 2deg 30deg)!important}
+#modal .wheel-reward-content{font-size:clamp(9px,2.7vw,14px)!important;width:31%!important;top:8%!important;text-shadow:0 1px 3px #000a!important}
+#modal .wheel-emoji{font-size:clamp(20px,5.3vw,32px)!important}
+#modal .wheel-hub{background:radial-gradient(circle,#30485e,#121d2c)!important;border:3px solid #e4c679!important;color:#ffda61!important;box-shadow:0 3px 8px #0008!important}
+#modal .wheel-pointer{position:absolute!important;left:50%!important;top:-20px!important;transform:translateX(-50%)!important;color:#ffda61!important;font-size:34px!important;text-shadow:0 3px 4px #0009!important}
+#modal .wheel-hint{color:#d0dfeb!important;margin:12px auto!important;font-size:14px!important}
+#modal.wheel-popup #modalactions button{background:linear-gradient(145deg,#ffe38c,#ffd45b)!important;border:1px solid #e5c478!important;box-shadow:0 3px 0 #92723a!important;animation:none!important;color:#182438!important;min-height:48px!important;font-size:17px!important;padding:12px!important}
+#modal.reward-popup .wheel-result{color:#ffda61!important;text-shadow:none!important;font-size:clamp(25px,7vw,45px)!important;padding:12px 0!important}
+@media(prefers-reduced-motion:reduce){#modal .wheel-disc{transition:none!important}}

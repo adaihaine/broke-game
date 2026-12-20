@@ -20,10 +20,7 @@ const wheelPrizes = [['🪙', '+50 €'], ['🎲', 'Téléportation'], ['🍀', 
   ['⛓️', '2 tours GAV'], ['💰', '+100 €'], ['🛠️', '−50 €']];
 function wheelLabel(i,player){return hasFamily(state,player,'esp')&&(i===0||i===4)?(i===0?'+100 €':'+200 €'):wheelPrizes[i][1];}
 function wheelMarkup(player=state?.current) {
-  const segments = wheelPrizes.map(([icon, label], i) =>
-    `<div class="wheel-reward" style="--angle:${i * 60}deg"><span class="wheel-reward-content"><span class="wheel-emoji">${icon}</span><span>${wheelLabel(i,player)}</span></span></div>`).join('');
-  return '<div class="wheel-shell"><div class="wheel-pointer">▼</div><div class="wheel-disc" id="wheel-disc">' +
-    segments + '<div class="wheel-hub">★</div></div></div>';
+  return window.brokeWheelMarkup(wheelPrizes.map(([icon],i)=>[icon,wheelLabel(i,player)]));
 }
 let initialization = false, inspection = null, propertiesOpen = false, modalHidden = false, propertyPeek = false, lastAnimation = null, playingRoll = false;
 const banner = document.createElement('div');
@@ -40,7 +37,7 @@ if (roomId) {
   $('board').after($('peekreturn'));
   banner.textContent = 'Connexion au salon ' + roomId + '…';
   $('restart').onclick = () => {
-    const back = () => { location.href = './salon.html?v=20261217-34'; };
+    const back = () => { location.href = './salon.html?v=20261220-1'; };
     if (!state || state.gameOver || state.players[myIndex()]?.bankrupt) back();
     else window.showExitDialog(back, { title: 'Retourner au salon ?', message: 'Tu vas quitter le plateau en cours. Tu pourras rejoindre la partie depuis le salon.', confirmLabel: 'Retour au salon' });
   };
@@ -68,7 +65,7 @@ function showError(error) {
   $('actions').appendChild(line);
 }
 function acceptRoom(data) {
-  if (!currentRoom(data)) { localStorage.removeItem(ROOM_STORAGE_KEY); location.replace("./salon.html?v=20261217-34&expired=1"); return; }
+  if (!currentRoom(data)) { localStorage.removeItem(ROOM_STORAGE_KEY); location.replace("./salon.html?v=20261220-1&expired=1"); return; }
   if (state && (data.gameRevision || 0) < revision) return;
   if (!data.players?.[uid]) {
     connected = false;
@@ -428,7 +425,7 @@ function render() {
   if (state.gameOver) {
     const winner = state.winner ?? state.players.map((p, i) => ({ i, w: wealth(state, i) })).filter(x => !state.players[x.i].bankrupt).sort((a, b) => b.w - a.w)[0]?.i;
     $('message').textContent = state.message || '🏆 ' + state.players[winner]?.name + ' gagne !';
-    const returnToLobby = () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261217-34'; };
+    const returnToLobby = () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261220-1'; };
     button('Retour au salon', returnToLobby, $('actions'), true);
     if (winner !== undefined) window.onlineVictory(winner, returnToLobby);
   } else {
@@ -456,7 +453,7 @@ function render() {
     if (!state.gameOver) button('🚪 Abandonner', () => {
       window.showExitDialog(() => send('quit'), { message: 'Si tu quittes la partie, tes propriétés seront libérées et tu ne pourras plus jouer.' });
     }, dock, connected && !busy);
-  } else button('Quitter le plateau', () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261217-34'; }, dock, true);
+  } else button('Quitter le plateau', () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261220-1'; }, dock, true);
   if (renderedLogs !== state.logs) {
     history.replaceChildren();
     state.logs.forEach(text => { const line = document.createElement('div'); line.textContent = text; history.appendChild(line); });
@@ -469,6 +466,8 @@ function render() {
   if (lastError) {
     const line = document.createElement("p"); line.setAttribute("role", "alert"); line.textContent = lastError; $("actions").appendChild(line);
   }
+  $('actions').inert = modalHidden || propertyPeek;
+  $('propertytools').inert = modalHidden || propertyPeek;
   updateClock();
 }
 const diceRollMs = 1500;
@@ -488,18 +487,23 @@ async function playOutcome(action) {
       $('modal').querySelector('.view-board-btn')?.remove();
       const disc = $('wheel-disc');
       // Let the browser paint the starting position before applying the rotation.
-      void disc.offsetWidth;
-      disc.style.transform = 'rotate(' + (1800 - action.prize * 60) + 'deg)';
+      window.spinBrokeWheel(disc,action.prize);
       button('🎡 Lancer la roue', () => {}, actions, false);
       if (!reduced) await rollPause(3400);
       const [icon] = wheelPrizes[action.prize], label=wheelLabel(action.prize,action.player), cashPrize = action.prize===0||action.prize===4;
       const reward = modal('🎡 Résultat', '<div class="wheel-result">'+icon+' '+label+'</div>'+ (cashPrize?'<div class="reward-countdown">Passage automatique dans <span id="reward-seconds">3</span> s…<div class="reward-progress"><div style="width:100%"></div></div></div>':'<p class="reward-countdown">Suite automatique dans 3 secondes…</p>'));
-      $('modal').classList.add('reward-popup');$('modal').querySelector('.view-board-btn')?.remove();
+      $('modal').classList.add('reward-popup');
+      // Outcome is already committed; show the board without changing the state.
+      const resume=$('peekreturn'), previousResume=resume.onclick;
+      const view=$('modal').querySelector('.view-board-btn');
+      view.onclick=()=>{$('modalwrap').classList.add('hidden');resume.textContent='↩ Revenir au résultat';resume.classList.remove('hidden');};
+      resume.onclick=()=>{$('modalwrap').classList.remove('hidden');resume.classList.add('hidden');};
+
       let skip;
       const skipped = new Promise(resolve => { skip = resolve; });
       button('Passer →', skip, reward, true);
       const deadline=Date.now()+3000, interval=setInterval(()=>{if($('reward-seconds'))$('reward-seconds').textContent=Math.max(0,Math.ceil((deadline-Date.now())/1000))},200);
-      try { await Promise.race([rollPause(3000), skipped]); } finally { clearInterval(interval); }
+      try { await Promise.race([rollPause(3000), skipped]); } finally { clearInterval(interval); resume.onclick=previousResume; resume.classList.add('hidden'); }
       if (action.prize === 1) {
         $('modalwrap').classList.add('hidden');
         const player=state.players[action.player], type=board[player?.pos]?.type;

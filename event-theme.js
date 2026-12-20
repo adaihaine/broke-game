@@ -29,8 +29,10 @@ function themeEventModal(el,title) {
 }
 function themeEventAction(button,label) {
   if(!label)return;
-  if(/^(Retour|Fermer|Annuler|Passer|Refuser|Tout refuser|Ne pas jouer|Rester en GAV)/i.test(label))button.classList.add('event-secondary');
-  else if(/^(Accepter|Confirmer)/i.test(label))button.classList.add('event-accept');
+  const clean=String(label).replace(/^[^\p{L}]+/u,'');
+  if(/^(Refuser|Tout refuser|Annuler|Ne pas jouer|Rester en GAV|Passer(?: ce tour)?$)/i.test(clean))button.classList.add('event-reject');
+  else if(/^(Acheter|Accepter|Confirmer|Déposer|Payer|Proposer|Améliorer)/i.test(clean))button.classList.add('event-accept');
+  else if(/^(Retour|Fermer|Passer)/i.test(clean))button.classList.add('event-secondary');
   // Keep the original label intact for accessible names and automated players.
   if(/^(💶 Rachat de propriété|🔁 Échange de propriétés|💶 Braquage d’argent|🏛️ Braquage de propriété)/.test(label))button.classList.add('event-option');
 }
@@ -50,4 +52,17 @@ function showCaseFeedback(type,amount,caption='') {
   el.querySelector('.case-feedback-caption').textContent=caption;
   center.appendChild(el);
   setTimeout(()=>el.remove(),2300);
+}
+
+
+// The same prize layout, landing angle and animation in local and remote play.
+const BROKE_WHEEL_SPIN_MS=3400;
+function brokeWheelMarkup(prizes) {
+  const segments=prizes.map(([icon,label],i)=>`<div class="wheel-reward" style="--angle:${i*60}deg" data-prize="${i}"><span class="wheel-reward-content"><span class="wheel-emoji">${icon}</span><span>${label}</span></span></div>`).join('');
+  return '<div class="wheel-shell" aria-label="Roue à six gains"><div class="wheel-pointer" aria-hidden="true">▼</div><div class="wheel-disc" id="wheel-disc">'+segments+'<div class="wheel-hub">★</div></div></div>';
+}
+function spinBrokeWheel(disc,index) {
+  disc.parentElement.classList.add('wheel-spinning');
+  void disc.offsetWidth;
+  disc.style.transform=`rotate(${1800-index*60}deg)`;
 }

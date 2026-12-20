@@ -81,11 +81,25 @@ async function action(game, type, payload = {}, random = 0, accountOverride) {
   return next;
 }
 const game = await setup(2);
-await action(game, 'roll'); await action(game, 'buy'); await action(game, 'next');
-await action(game, 'roll'); await action(game, 'next');
-await action(game, 'roll', {}, .3); await action(game, 'buy'); await action(game, 'next');
-await action(game, 'roll', {}, .6); await action(game, 'buy'); await action(game, 'next');
-const deal = await action(game, 'roll'); assert.equal(deal.phase, 'deal');
+// Follow the current 32-cell layout; validate the real wheel and both clients' dice.
+let wheel = await action(game, 'roll', {}, .2);
+assert.equal(wheel.phase, 'wheel'); assert.equal(wheel.roll, 2);
+assert.equal(wheel.animation.destination, 2);
+wheel = await action(game, 'wheel');
+assert.equal(wheel.lastAction.prize, 0); assert.equal(wheel.players[0].cash, 1550);
+await action(game, 'next');
+let second = await action(game, 'roll', {}, .7);
+assert.equal(second.animation.player, 1); assert.equal(second.roll, 5);
+assert.equal(second.pending.cell, 5);
+await action(game, 'buy'); await action(game, 'next');
+await action(game, 'roll', {}, .7); await action(game, 'pass'); await action(game, 'next'); // 7
+await action(game, 'roll', {}, .4); await action(game, 'next'); // 8
+await action(game, 'roll', {}, .7); await action(game, 'pass'); await action(game, 'next'); // 12
+await action(game, 'roll'); await action(game, 'pass'); await action(game, 'next'); // 9
+await action(game, 'roll', {}, .7); await action(game, 'pass'); await action(game, 'next'); // 17
+await action(game, 'roll'); await action(game, 'pass'); await action(game, 'next'); // 10
+const deal = await action(game, 'roll', {}, .4); assert.equal(deal.phase, 'deal'); // 20
+console.log('Deux identités : dés, positions, roue, achat et tour synchronisés.');
 const offer = await action(game, 'offer', { cell: 5, price: 300 });
 assert.equal(actor(offer), 1);
 const snap = await read(game.name, game.joined[0]);
