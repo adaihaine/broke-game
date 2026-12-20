@@ -3,7 +3,7 @@
 .event-modal[data-event-theme="rob"],.case-feedback[data-event-theme="rob"]{--event-accent:#ff7380;--event-tint:#5b2438}
 .event-modal[data-event-theme="jail"],.case-feedback[data-event-theme="jail"]{--event-accent:#aebfd8;--event-tint:#34445b}
 .event-modal[data-event-theme="casino"]{--event-accent:#d3afff;--event-tint:#48305f}
-.event-modal[data-event-theme="wheel"]{--event-accent:#6de0a1;--event-tint:#194b40}
+.event-modal[data-event-theme="wheel"]{--event-accent:#85f5bc;--event-tint:#206852}
 .event-modal[data-event-theme="turbo"]{--event-accent:#ffc16d;--event-tint:#613a1c}
 .event-modal[data-event-theme="immunity"]{--event-accent:#70c8ff;--event-tint:#1e426b}
 #modal.event-modal:not(.reward-popup):not(.wheel-popup),#case-rules-overlay .event-modal{
@@ -101,14 +101,14 @@
 #modal #modalactions>button.event-accept:not(.property-choice):not(.casino-bet),
 #modal.purchase-modal #modalactions>button:first-child,
 .exit-dialog .exit-resume{
- background:linear-gradient(155deg,#1dab4e 0%,#10883e 45%,#096832 100%)!important;color:#f5fff8!important;
- border:1.5px solid #70db91!important;box-shadow:0 3px 0 #064d25,0 6px 12px #0004!important;filter:none!important;animation:none!important;
+ background:linear-gradient(155deg,#24e16f 0%,#12c65a 45%,#079f43 100%)!important;color:#fff!important;text-shadow:0 1px 2px #064d25cc!important;
+ border:1.5px solid #a0ffbb!important;box-shadow:0 3px 0 #077037,0 6px 12px #0003,inset 0 1px 0 #ffffff50!important;filter:none!important;animation:none!important;
 }
 #modal #modalactions>button.event-reject:not(.property-choice):not(.casino-bet),
 #modal.purchase-modal #modalactions>button:nth-child(2),
 .exit-dialog .exit-confirm{
- background:linear-gradient(155deg,#ed4e5e 0%,#ce263e 45%,#a31932 100%)!important;color:#fff4f5!important;
- border:1.5px solid #ff8b98!important;box-shadow:0 3px 0 #780f24,0 6px 12px #0004!important;filter:none!important;animation:none!important;
+ background:linear-gradient(155deg,#ff6268 0%,#f7374a 45%,#dc1936 100%)!important;color:#fff!important;text-shadow:0 1px 2px #8f1328cc!important;
+ border:1.5px solid #ffb2b7!important;box-shadow:0 3px 0 #a9132c,0 6px 12px #0003,inset 0 1px 0 #ffffff50!important;filter:none!important;animation:none!important;
 }
 #modal>button.view-board-btn:not(:disabled){
  display:block!important;visibility:visible!important;position:sticky!important;bottom:0!important;
@@ -119,32 +119,33 @@
 .peek-property-dialog{max-height:85dvh;overflow:auto;text-align:left}
 .peek-property-dialog .property-sheet{margin:12px 0}
 #modal.event-modal[data-event-theme="wheel"]{
- background:radial-gradient(ellipse at 50% 5%,#254b43,#18273b 50%,#111b2c 87%)!important;
- border:1px solid #658d7e!important;border-radius:20px!important;
+ background:radial-gradient(ellipse at 50% 5%,#277958,#204358 43%,#16243a 85%)!important;
+ border:1.5px solid #8cebc0!important;border-radius:20px!important;
  box-shadow:0 18px 48px #0009!important;max-width:460px!important;
 }
 #modal .wheel-shell{width:min(310px,72vw,39dvh)!important;aspect-ratio:1;margin:24px auto 12px!important;position:relative}
 #modal .wheel-disc{
- border:7px solid #d5b66c!important;
- background:conic-gradient(from -30deg,#38765a 0deg 60deg,#315471 60deg 120deg,#8c733c 120deg 180deg,#7e3e4c 180deg 240deg,#286052 240deg 300deg,#414d65 300deg 360deg)!important;
- box-shadow:0 0 0 2px #f4dc9b,0 6px 18px #0008,inset 0 0 0 2px #ebce8f!important;
+ border:7px solid #f7c74d!important;
+ background:radial-gradient(circle at center,transparent 58%,#ffffff22 98%),conic-gradient(from -30deg,#22cf65 0deg 60deg,#249ff7 60deg 120deg,#ffd23f 120deg 180deg,#fa405d 180deg 240deg,#13c8b7 240deg 300deg,#a567ee 300deg 360deg)!important;
+ box-shadow:0 0 0 2px #ffeaa6,0 6px 18px #0007,inset 0 0 0 2px #fff3bd!important;
  transition:transform 3.3s cubic-bezier(.15,.65,.14,1)!important;
 }
 #modal .wheel-disc::after{inset:-5px!important;background:repeating-conic-gradient(from -30deg,#fff1bc 0deg 2deg,transparent 2deg 30deg)!important}
 #modal .wheel-reward-content{font-size:clamp(9px,2.7vw,14px)!important;width:31%!important;top:8%!important;text-shadow:0 1px 3px #000a!important}
+#modal .wheel-reward-content>span:last-child{background:#102039e6;color:#fff;padding:3px 5px;border-radius:6px;max-width:100%;text-shadow:none!important;box-shadow:0 1px 2px #0003;overflow-wrap:normal}
 #modal .wheel-emoji{font-size:clamp(20px,5.3vw,32px)!important}
-#modal .wheel-hub{background:radial-gradient(circle,#30485e,#121d2c)!important;border:3px solid #e4c679!important;color:#ffda61!important;box-shadow:0 3px 8px #0008!important}
-#modal .wheel-pointer{position:absolute!important;left:50%!important;top:-20px!important;transform:translateX(-50%)!important;color:#ffda61!important;font-size:34px!important;text-shadow:0 3px 4px #0009!important}
+#modal .wheel-hub{background:radial-gradient(circle at 35% 20%,#fff0a3,#ffc849 55%,#e69a19)!important;border:3px solid #fff0a5!important;color:#80500a!important;box-shadow:0 3px 8px #0008!important}
+#modal .wheel-pointer{position:absolute!important;left:50%!important;top:-20px!important;transform:translateX(-50%)!important;color:#fff0a3!important;font-size:34px!important;text-shadow:0 2px 0 #c88d1d,0 3px 4px #0009!important}
 #modal .wheel-hint{color:#d0dfeb!important;margin:12px auto!important;font-size:14px!important}
 #modal.wheel-popup #modalactions button{background:linear-gradient(145deg,#ffe38c,#ffd45b)!important;border:1px solid #e5c478!important;box-shadow:0 3px 0 #92723a!important;animation:none!important;color:#182438!important;min-height:48px!important;font-size:17px!important;padding:12px!important}
 #modal.reward-popup .wheel-result{color:#ffda61!important;text-shadow:none!important;font-size:clamp(25px,7vw,45px)!important;padding:12px 0!important}
 @media(prefers-reduced-motion:reduce){#modal .wheel-disc{transition:none!important}}
 /* Override the specific themed-event default button styling as well. */
 #modal.event-modal:not(.wheel-popup):not(.reward-popup) #modalactions>button.event-accept:not(.property-choice):not(.casino-bet){
- background:linear-gradient(155deg,#1dab4e 0%,#10883e 45%,#096832 100%)!important;color:#f5fff8!important;border:1.5px solid #70db91!important;box-shadow:0 3px 0 #064d25,0 6px 12px #0004!important;
+ background:linear-gradient(155deg,#24e16f 0%,#12c65a 45%,#079f43 100%)!important;color:#fff!important;text-shadow:0 1px 2px #064d25cc!important;border:1.5px solid #a0ffbb!important;box-shadow:0 3px 0 #077037,0 6px 12px #0003,inset 0 1px 0 #ffffff50!important;
 }
 #modal.event-modal:not(.wheel-popup):not(.reward-popup) #modalactions>button.event-reject:not(.property-choice):not(.casino-bet){
- background:linear-gradient(155deg,#ed4e5e 0%,#ce263e 45%,#a31932 100%)!important;color:#fff4f5!important;border:1.5px solid #ff8b98!important;box-shadow:0 3px 0 #780f24,0 6px 12px #0004!important;
+ background:linear-gradient(155deg,#ff6268 0%,#f7374a 45%,#dc1936 100%)!important;color:#fff!important;text-shadow:0 1px 2px #8f1328cc!important;border:1.5px solid #ffb2b7!important;box-shadow:0 3px 0 #a9132c,0 6px 12px #0003,inset 0 1px 0 #ffffff50!important;
 }
 
 
