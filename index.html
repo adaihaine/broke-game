@@ -774,7 +774,7 @@ function clockTick(){
 $('timed').onchange=()=>{$('duration-row').classList.toggle('hidden',$('timed').value==='0')};
 
 
-const botSlots=[false,false,false,false];
+const botSlots=[false,true,false,false];
 function renderBotSlots(){
  const n=Number($('count').value),container=$('bot-setup');
  container.innerHTML='<div class="bot-heading">Composition de la partie</div><div class="bot-slot"><span>Joueur 1</span><span class="bot-fixed">👤 Humain</span></div>';

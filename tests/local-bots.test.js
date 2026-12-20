@@ -36,8 +36,8 @@ test('bot declines unaffordable casino and pays plausible jail bail',()=>{
 test('bot debt sale prioritizes least valuable property and never clicks human popup',()=>{
  const f=fixture({actor:1});assert.equal(f.decide('Solde négatif',{},[f.button('B',f.cells[1]),f.button('D',f.cells[3])]),'B');
 });
-test('the configuration always keeps player one human and provides up to three bot slots',()=>{
- assert.match(html,/const botSlots=\[false,false,false,false\]/);
+test('the configuration defaults to one human and one bot, with additional participants human',()=>{
+ assert.match(html,/const botSlots=\[false,true,false,false\]/);
  assert.match(html,/for\(let i=1;i<n;i\+\+\)/);
  assert.match(html,/id="count"[\s\S]*?<option value="4">4 joueurs/);
 });
