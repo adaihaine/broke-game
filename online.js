@@ -37,10 +37,14 @@ if (roomId) {
   $('board').after($('peekreturn'));
   banner.textContent = 'Connexion au salon ' + roomId + '…';
   $('restart').onclick = () => {
-    const back = () => { location.href = './salon.html?v=20261222-1'; };
+    const back = () => { location.href = './salon.html?v=20261222-2'; };
     if (!state || state.gameOver || state.players[myIndex()]?.bankrupt) back();
     else window.showExitDialog(back, { title: 'Retourner au salon ?', message: 'Tu vas quitter le plateau en cours. Tu pourras rejoindre la partie depuis le salon.', confirmLabel: 'Retour au salon' });
   };
+  window.BrokeExtras.setExitOptions(()=>[
+    {label:'Quitter le plateau',detail:'Retourner au salon ; tu pourras revenir dans la partie.',action:()=>$('restart').click()},
+    ...(state&&!state.gameOver&&!state.players[myIndex()]?.bankrupt?[{label:'Quitter la partie en cours',detail:'Abandon définitif : tes propriétés seront libérées.',danger:true,disabled:!connected||busy,action:()=>window.showExitDialog(()=>send('quit'),{title:'Abandonner la partie ?',message:'Si tu quittes la partie, tes propriétés seront libérées et tu ne pourras plus jouer.',confirmLabel:'Quitter la partie'})}]:[])
+  ]);
   // Keep local board-peeking controls while shared decisions stay serialized.
   $('peekreturn').onclick = () => { if (propertyPeek) propertyPeek = false; else modalHidden = false; render(); };
   $('dealpeek').onclick = () => { modalHidden = true; render(); };
@@ -74,7 +78,7 @@ function showError(error) {
   $('actions').appendChild(line);
 }
 function acceptRoom(data) {
-  if (!currentRoom(data)) { localStorage.removeItem(ROOM_STORAGE_KEY); location.replace("./salon.html?v=20261222-1&expired=1"); return; }
+  if (!currentRoom(data)) { localStorage.removeItem(ROOM_STORAGE_KEY); location.replace("./salon.html?v=20261222-2&expired=1"); return; }
   if (state && (data.gameRevision || 0) < revision) return;
   if (!data.players?.[uid]) {
     connected = false;
@@ -437,7 +441,7 @@ function render() {
   if (state.gameOver) {
     const winner = state.winner ?? state.players.map((p, i) => ({ i, w: wealth(state, i) })).filter(x => !state.players[x.i].bankrupt).sort((a, b) => b.w - a.w)[0]?.i;
     $('message').textContent = state.message || '🏆 ' + state.players[winner]?.name + ' gagne !';
-    const returnToLobby = () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261222-1'; };
+    const returnToLobby = () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261222-2'; };
     button('Retour au salon', returnToLobby, $('actions'), true);
     if (winner !== undefined) window.onlineVictory(winner, returnToLobby);
   } else {
@@ -462,10 +466,7 @@ function render() {
       propertyPeek = false;
       render();
     }, dock, true);
-    if (!state.gameOver) button('🚪 Abandonner', () => {
-      window.showExitDialog(() => send('quit'), { message: 'Si tu quittes la partie, tes propriétés seront libérées et tu ne pourras plus jouer.' });
-    }, dock, connected && !busy);
-  } else button('Quitter le plateau', () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261222-1'; }, dock, true);
+  }
   if (renderedLogs !== state.logs) {
     history.replaceChildren();
     state.logs.forEach(text => { const line = document.createElement('div'); line.textContent = text; history.appendChild(line); });

@@ -1,7 +1,7 @@
 /* Shared family guide, read-only board browser and post-game statistics. */
 (function(){
 'use strict';
-let cfg,dialog,body,title,watchButton;
+let cfg,dialog,body,title,settingsButton,exitProvider;
 const $=id=>document.getElementById(id);
 const money=n=>Math.round(Number(n)||0).toLocaleString('fr-FR')+' €';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -37,18 +37,20 @@ function ensure(){
 function open(label,html){ensure();title.textContent=label;body.innerHTML=html;body.scrollTop=0;if(!dialog.open)dialog.showModal();}
 function row(label,value){return '<div class="bx-row"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';}
 function buttonsBack(action){body.prepend(makeButton('← Retour',action,'bx-back'));}
-function guide(){
+function guide(back){
  const all=cfg.cells(),f=cfg.families(),rules=cfg.rules();
  open('Guide des familles','<div class="bx-guide">'+Object.keys(flags).map(type=>{
  const cells=all.filter(c=>c.type===type&&c.price);const name=f[type]?.[0]||type;
  return '<article class="bx-family" style="--family-color:'+esc(f[type]?.[1]||'#888')+'"><h3>'+flags[type]+' '+esc(name)+'</h3><div class="bx-rule">'+esc((rules[type]||'').replace(flags[type],'').trim())+'</div><div class="bx-family-members">'+cells.map(c=>'<button type="button" class="bx-member" data-inspect="'+c.i+'">'+esc(c.name)+'</button>').join('')+'</div></article>';
  }).join('')+'</div>');
- body.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspect(Number(b.dataset.inspect),guide));
+ body.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspect(Number(b.dataset.inspect),()=>guide(back)));
+ if(typeof back==='function')buttonsBack(back);
 }
-function explorer(){
+function explorer(back){
  const all=cfg.cells();
  open('Explorer le plateau','<p class="bx-muted">Consulte toutes les cases, sans interrompre le tour en cours.</p><div class="bx-board-list">'+all.map(c=>'<button type="button" class="bx-tile" data-inspect="'+c.i+'" style="--family-color:'+esc(cfg.families()[c.type]?.[1]||'#658071')+'"><span>'+esc(c.price?flags[c.type]||'🏛️':specials[c.type]?.[0]||'🎲')+'</span><span>'+esc(c.name)+'</span><small>'+esc(c.price?'Propriété':'Case spéciale')+'</small></button>').join('')+'</div>');
- body.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspect(Number(b.dataset.inspect),explorer));
+ body.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspect(Number(b.dataset.inspect),()=>explorer(back)));
+ if(typeof back==='function')buttonsBack(back);
 }
 function inspect(i,back){
  const c=cfg.cells().find(c=>c.i===i);if(!c)return;
@@ -76,16 +78,32 @@ function victory(overlay,winner,getRows){
  overlay.querySelector('#victory-restart').before(b);
  setTimeout(()=>{if(overlay.isConnected&&!dialog?.open)summary(winner,getRows());},1700);
 }
+function settings(){
+ open('Réglages','<div class="bx-settings-list"></div>');
+ const list=body.querySelector('.bx-settings-list');
+ function option(label,detail,action,options={}){
+   const b=makeButton(label,action,'bx-setting'+(options.danger?' bx-danger':''));
+   b.innerHTML='<span class="bx-setting-text"><strong>'+esc(label)+'</strong>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</span><span class="bx-setting-indicator">'+esc(options.indicator||'›')+'</span>';
+   if(options.pressed!==undefined)b.setAttribute('aria-pressed',String(options.pressed));
+   if(options.disabled)b.disabled=true;
+   list.append(b);
+ }
+ option('🌍 Guide des familles','Monuments et bonus',()=>guide(settings));
+ option('◉ Explorer le plateau','Consulter les 32 cases',()=>explorer(settings));
+ const enabled=window.BrokeAudio.enabled;
+ option('🔊 Son','Effets sonores du jeu',()=>{$('sound-toggle').click();settings();},{indicator:enabled?'ON':'OFF',pressed:enabled});
+ const exits=exitProvider?exitProvider():(!$('game').classList.contains('hidden')?[{label:'Quitter la partie',detail:'Revenir au menu principal',action:()=>$('restart').click(),danger:true}]:[]);
+ if(exits.length){const line=document.createElement('div');line.className='bx-settings-separator';list.append(line);}
+ exits.forEach(item=>option(item.label,item.detail,()=>{dialog.close();item.action();},item));
+}
 function init(options){
  cfg=options;
- const board=$('board'),toolbar=document.createElement('div');toolbar.className='bx-tools';
- toolbar.append(makeButton('🌍 Guide des familles',guide),makeButton('◉ Explorer le plateau',explorer));
- board.before(toolbar);
- watchButton=makeButton('◉ Explorer le plateau',explorer,'bx-watch');watchButton.hidden=true;document.body.appendChild(watchButton);
- const setup=$('home-modes');if(setup)setup.append(makeButton('🌍 Guide des familles',guide,'bx-home'));
+ const board=$('board');
+ settingsButton=$('settings-toggle');settingsButton.onclick=settings;
  board.addEventListener('click',e=>{const cell=e.target.closest('[data-cell-index]');if(!cell)return;const c=cfg.cells().find(x=>x.i===Number(cell.dataset.cellIndex));if(!c?.price){e.stopImmediatePropagation();inspect(Number(cell.dataset.cellIndex));}},true);
  board.addEventListener('keydown',e=>{if(!['Enter',' '].includes(e.key))return;const cell=e.target.closest('[data-cell-index]');if(!cell)return;const c=cfg.cells().find(x=>x.i===Number(cell.dataset.cellIndex));if(!c?.price){e.preventDefault();e.stopImmediatePropagation();inspect(Number(cell.dataset.cellIndex));}},true);
 }
-function watching(value){if(watchButton)watchButton.hidden=!value;}
-window.BrokeExtras={init,guide,explorer,inspect,victory,summary,watching,fresh,cash,rent,robbery};
+function watching(value){if(settingsButton)settingsButton.classList.toggle('bx-watching',!!value);}
+function setExitOptions(provider){exitProvider=provider;}
+window.BrokeExtras={init,guide,explorer,inspect,victory,summary,watching,setExitOptions,fresh,cash,rent,robbery};
 })();
