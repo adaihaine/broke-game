@@ -570,8 +570,10 @@ async function playRoll({ player, origin, roll, steps=roll, destination=(origin+
     center.classList.add('showing-roll');
     stage.classList.remove('hidden');
     cube.classList.add('rolling');
+    if (!reducedMotion) window.onlineSound('dice');
     if (!reducedMotion) await rollPause(diceRollMs);
     cube.classList.remove('rolling');
+    window.onlineSound('diceEnd');
     result.textContent = steps===roll?'🎲 Résultat · '+roll:'⚡ '+roll+' + 3 = '+steps;
     if (!reducedMotion) await rollPause(diceResultMs);
     center.classList.remove('showing-roll');
