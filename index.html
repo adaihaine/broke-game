@@ -822,7 +822,7 @@ function showHomeMode(settings=false){
 }
 $('select-local').onclick=e=>{showHomeMode(true);if(e.detail===0)$('home-back').focus({preventScroll:true});window.scrollTo(0,0);};
 $('home-back').onclick=e=>{showHomeMode(false);if(e.detail===0)$('select-local').focus({preventScroll:true});window.scrollTo(0,0);};
-$('select-online').onclick=()=>{location.href='salon.html?v=20261222-3';};
+$('select-online').onclick=()=>{location.href='salon.html?v=20261222-4';};
 if(new URLSearchParams(location.search).get('mode')==='local')showHomeMode(true);
 
 function reset(){gameEpoch++;cancelBot();clearTimeout(rewardTimeout);document.querySelectorAll('.casino-spin').forEach(el=>el.remove());$('victory-goal').hidden=true;document.getElementById('victory-overlay')?.remove();document.querySelectorAll('.turbo-celebration,.immunity-celebration,.case-feedback').forEach(el=>el.remove());cashEffects.clear();gameOver=false;clearInterval(timerId);deadline=0;extraTurn=false;clearStep();clearDice();endDealPeek();loot=0;$('setup').classList.remove('hidden');$('game').classList.add('hidden');showHomeMode(false);close()}

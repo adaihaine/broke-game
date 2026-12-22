@@ -29,7 +29,9 @@ service cloud.firestore {
    }
    function validState(s) {
     return s is map && s.version == 2
-      && s.playerIds is list && s.playerIds == oldP().keys()
+      && s.playerIds is list && s.playerIds.toSet() == oldP().keys().toSet()
+      && s.playerIds.size() == oldP().size()
+      && (!('gameState' in resource.data) || s.playerIds == resource.data.gameState.playerIds)
       && s.players is list && s.players.size() == oldP().size()
       && validPlayer(s.players[0]) && validPlayer(s.players[1])
       && (s.players.size() < 3 || validPlayer(s.players[2]))
@@ -57,14 +59,47 @@ service cloud.firestore {
    }
    function mayAdvance(before, after) {
     return !before.gameOver && after.deadline == before.deadline && (
-      oldP().keys()[activeActor(before)] == id()
+      before.playerIds[activeActor(before)] == id()
       || (after.lastAction.type == 'quit' && after.lastAction.uid == id()
         && before.players[after.lastAction.player].bankrupt == false
         && after.players[after.lastAction.player].bankrupt == true
-        && oldP().keys()[after.lastAction.player] == id())
+        && before.playerIds[after.lastAction.player] == id())
       || (after.lastAction.type == 'timeout' && before.deadline > 0
         && request.time.toMillis() >= before.deadline && after.gameOver == true)
     );
+   }
+   // Only replace an existing active slot with the new anonymous identity.
+   // Preserve the entire game state (except playerIds), all other users and host status.
+   function unchangedSlot(before, after, slot, i) {
+    return before.playerIds.size() <= i || i == slot || after.playerIds[i] == before.playerIds[i];
+   }
+   function claimSlot(slot) {
+    let before = resource.data.gameState;
+    let after = request.resource.data.gameState;
+    let oldUid = before.playerIds[slot];
+    return before.players[slot].bankrupt == false && oldUid in oldP()
+      && oldP().diff(newP()).changedKeys().size() == 0
+      && newP().diff(oldP()).addedKeys() == [id()].toSet()
+      && newP().diff(oldP()).removedKeys() == [oldUid].toSet()
+      && newP()[id()] == oldP()[oldUid]
+      && request.resource.data.host == (resource.data.host == oldUid ? id() : resource.data.host)
+      && after.playerIds[slot] == id()
+      && unchangedSlot(before,after,slot,0) && unchangedSlot(before,after,slot,1)
+      && unchangedSlot(before,after,slot,2) && unchangedSlot(before,after,slot,3);
+   }
+   function recoverByNickname() {
+    let before = resource.data.gameState;
+    let after = request.resource.data.gameState;
+    return !member() && resource.data.status == 'playing' && before.gameOver == false
+      && fieldsOnly(['players','host','gameState','gameRevision'])
+      && newP().size() == oldP().size()
+      && after.diff(before).affectedKeys().hasOnly(['playerIds'])
+      && after.playerIds is list && after.playerIds.size() == before.playerIds.size()
+      && request.resource.data.gameRevision is int
+      && request.resource.data.gameRevision == resource.data.gameRevision + 1
+      && (claimSlot(0) || claimSlot(1)
+        || (before.playerIds.size() > 2 && claimSlot(2))
+        || (before.playerIds.size() > 3 && claimSlot(3)));
    }
    allow get: if signed() && roomId.matches('[A-HJ-NP-Z2-9]{6}');
    allow list, delete: if false;
@@ -82,7 +117,7 @@ service cloud.firestore {
      && player(request.resource.data.players[id()])
      && request.resource.data.players[id()].ready == false;
    allow update: if signed() && (
-     (
+     (resource.data.status == 'playing' && 'gameState' in resource.data && recoverByNickname()) || (
        resource.data.status == 'waiting' && !member()
        && fieldsOnly(['players'])
        && newP().size() == oldP().size() + 1 && newP().size() <= 4
@@ -116,6 +151,7 @@ service cloud.firestore {
        && request.resource.data.gameRevision == resource.data.get('gameRevision', 0) + 1
        && (
          (!('gameState' in resource.data) && resource.data.host == id()
+           && request.resource.data.gameState.playerIds == oldP().keys()
            && request.resource.data.gameState.current == 0
            && request.resource.data.gameState.phase == 'roll')
          || ('gameState' in resource.data

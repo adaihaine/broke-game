@@ -809,9 +809,9 @@ function showHomeMode(settings=false){
 }
 $('select-local').onclick=()=>{location.href='index.html?v=20261217-23&mode=local';};
 $('home-back').onclick=()=>{showHomeMode(false);$('select-local').focus();};
-$('select-online').onclick=()=>{location.href='salon.html?v=20261222-3';};
+$('select-online').onclick=()=>{location.href='salon.html?v=20261222-4';};
 
-function reset(){$('victory-goal').hidden=true;if(onlineMode){location.href='salon.html?v=20261222-3';return}document.getElementById('victory-overlay')?.remove();document.querySelectorAll('.turbo-celebration,.immunity-celebration,.case-feedback').forEach(el=>el.remove());cashEffects.clear();gameOver=false;clearInterval(timerId);deadline=0;extraTurn=false;clearStep();clearDice();endDealPeek();loot=0;$('setup').classList.remove('hidden');$('game').classList.add('hidden');showHomeMode(false);close()}
+function reset(){$('victory-goal').hidden=true;if(onlineMode){location.href='salon.html?v=20261222-4';return}document.getElementById('victory-overlay')?.remove();document.querySelectorAll('.turbo-celebration,.immunity-celebration,.case-feedback').forEach(el=>el.remove());cashEffects.clear();gameOver=false;clearInterval(timerId);deadline=0;extraTurn=false;clearStep();clearDice();endDealPeek();loot=0;$('setup').classList.remove('hidden');$('game').classList.add('hidden');showHomeMode(false);close()}
 function showExitDialog(onConfirm,options={}){
  let dialog=document.getElementById('exit-confirm-dialog');
  if(!dialog){
@@ -837,5 +837,5 @@ BrokeExtras.init({cells:()=>cells,families:()=>F,rules:()=>(window.onlineFamilyR
  if(onlineMode&&window.onlinePropertySnapshot)return window.onlinePropertySnapshot(i);
  const c=cells[i],level=c.level||0;return {owner:players[c.owner]?.name||'Banque',rent:rentFor(c),level,complete:complete(c),fullRent:round10(rentAmount(c,true)*(1+level)),upgrade:upgradeCost(c),nextRent:round10(rentAmount(c,complete(c))*(2+level))};
 }});
-</script><script type="module" src="./online.js?v=20261222-3"></script></body></html>
+</script><script type="module" src="./online.js?v=20261222-4"></script></body></html>
 
