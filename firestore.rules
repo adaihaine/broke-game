@@ -40,7 +40,7 @@ service cloud.firestore {
       && (s.players.size() < 4 || s.players[3].name == oldP()[s.playerIds[3]].name)
       && s.properties is list && s.properties.size() == 32
       && s.current is int && s.current >= 0 && s.current < oldP().size()
-      && s.phase in ['roll','end','purchase','jail-choice','debt','wheel','casino',
+      && s.phase in ['roll','reroll','end','purchase','jail-choice','debt','wheel','casino',
         'rob','rob-penalty','deal','offer-response','exchange-response','exchange-pick','gameover']
       && s.goal == resource.data.goal && s.deadline is number
       && s.roll is int && s.roll >= 0 && s.roll <= 6

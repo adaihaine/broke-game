@@ -141,9 +141,21 @@ export function createGame(room, now = Date.now()) {
     lastActionId: 'initialize', lastAction: { type: 'initialize', uid: room.host, player: playerIds.indexOf(room.host) }, animation: null
   };
 }
+// Persist the Japanese die decision in the existing Firestore roll schema.
+ // Older deployed rules validate phase and pending.type against a fixed allowlist.
+ // The pending marker preserves the decision and original roll across reconnects.
+export function gameForFirestore(state) {
+  if (state.phase !== 'reroll') return state;
+  return { ...state, phase: 'roll', pending: { ...state.pending, type: 'roll', kind: 'japan-reroll' } };
+}
 // Upgrade snapshots produced by the first prototype without resetting balances.
 export function normalizeGame(state, room) {
   const s = clone(state);
+  if (s.phase === 'roll' && s.pending?.type === 'roll' && s.pending.kind === 'japan-reroll') {
+    s.phase = 'reroll';
+    s.pending.type = 'reroll';
+    delete s.pending.kind;
+  }
   s.playerIds ||= Object.keys(room.players).sort();
   s.version = 2; s.logs ||= []; s.animation ||= null;
   for(const p of s.players){p.immunity=immunityCharges(p);p.jail=Math.min(2,p.jail||0);}
@@ -380,3 +392,4 @@ export function reduceGame(state, uid, action, random = Math.random, now = Date.
   s.lastActionId = action.id || null;
   return s;
 }
+

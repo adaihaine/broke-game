@@ -4,7 +4,7 @@ import { initializeFirestore, doc, onSnapshot, runTransaction } from 'https://ww
 import { firebaseConfig } from './firebase-config.js';
 import { createRoomClient, encodeValue, decodeDocument } from './online-sync.js?v=20261123-2';
 import { board, rentAmount } from './online-board.js?v=20261220-10';
-import { createGame, normalizeGame, reduceGame, actor, complete, rent, upgradeCost, baseUpgradeCost, saleValue, wealth, round10, familyRules, hasFamily } from './online-engine.js?v=20261222-1';
+import { createGame, normalizeGame, reduceGame, gameForFirestore, actor, complete, rent, upgradeCost, baseUpgradeCost, saleValue, wealth, round10, familyRules, hasFamily } from './online-engine.js?v=20261222-3';
 
 import { currentRoom, clearOldRoomCache, ROOM_STORAGE_KEY } from "./room-generation.js?v=20261217-31";
 clearOldRoomCache(localStorage);
@@ -37,7 +37,7 @@ if (roomId) {
   $('board').after($('peekreturn'));
   banner.textContent = 'Connexion au salon ' + roomId + '…';
   $('restart').onclick = () => {
-    const back = () => { location.href = './salon.html?v=20261222-2'; };
+    const back = () => { location.href = './salon.html?v=20261222-3&fromGame=1&room=' + encodeURIComponent(roomId); };
     if (!state || state.gameOver || state.players[myIndex()]?.bankrupt) back();
     else window.showExitDialog(back, { title: 'Retourner au salon ?', message: 'Tu vas quitter le plateau en cours. Tu pourras rejoindre la partie depuis le salon.', confirmLabel: 'Retour au salon' });
   };
@@ -66,7 +66,7 @@ if (roomId) {
   connect();
 }
 function errorMessage(error) {
-  if (error.code === 'permission-denied' || error.status === 403) return 'Les règles Firebase refusent cette action. La version des règles du jeu doit être publiée.';
+  if (error.code === 'permission-denied' || error.status === 403) return 'Action non enregistrée. Recharge le plateau et réessaie ; si le blocage persiste, signale-le sans quitter la partie.';
   if (error.code === 'unavailable') return 'Connexion interrompue. Réessaie après la reconnexion.';
   return error.message || String(error);
 }
@@ -78,7 +78,7 @@ function showError(error) {
   $('actions').appendChild(line);
 }
 function acceptRoom(data) {
-  if (!currentRoom(data)) { localStorage.removeItem(ROOM_STORAGE_KEY); location.replace("./salon.html?v=20261222-2&expired=1"); return; }
+  if (!currentRoom(data)) { localStorage.removeItem(ROOM_STORAGE_KEY); location.replace("./salon.html?v=20261222-3&expired=1"); return; }
   if (state && (data.gameRevision || 0) < revision) return;
   if (!data.players?.[uid]) {
     connected = false;
@@ -143,7 +143,7 @@ async function connect() {
       experimentalForceLongPolling: true,
       experimentalLongPollingOptions: { timeoutSeconds: 5 }
     });
-    await signInAnonymously(auth); uid = auth.currentUser.uid; ref = doc(db, 'rooms', roomId);
+    await auth.authStateReady(); if (!auth.currentUser) await signInAnonymously(auth); uid = auth.currentUser.uid; ref = doc(db, 'rooms', roomId);
     const endpoint = 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId +
       '/databases/(default)/documents/rooms/' + encodeURIComponent(roomId);
     client = createRoomClient({
@@ -199,7 +199,7 @@ async function send(type, payload = {}) {
     await client.publish(action, expectedRevision, data => {
       if (!currentRoom(data)) throw Error("Salon expiré.");
       let cursor = 0;
-      return reduceGame(normalizeGame(data.gameState, data), uid, action, () => tape[cursor++ % tape.length], now);
+      return gameForFirestore(reduceGame(normalizeGame(data.gameState, data), uid, action, () => tape[cursor++ % tape.length], now));
     });
   } catch (error) { showError(error); }
   finally { busy = false; render(); }
@@ -441,7 +441,7 @@ function render() {
   if (state.gameOver) {
     const winner = state.winner ?? state.players.map((p, i) => ({ i, w: wealth(state, i) })).filter(x => !state.players[x.i].bankrupt).sort((a, b) => b.w - a.w)[0]?.i;
     $('message').textContent = state.message || '🏆 ' + state.players[winner]?.name + ' gagne !';
-    const returnToLobby = () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261222-2'; };
+    const returnToLobby = () => { localStorage.removeItem(ROOM_STORAGE_KEY); location.href = './salon.html?v=20261222-3'; };
     button('Retour au salon', returnToLobby, $('actions'), true);
     if (winner !== undefined) window.onlineVictory(winner, returnToLobby);
   } else {
@@ -619,4 +619,5 @@ function updateClock() {
   }
 }
 setInterval(updateClock, 1000);
+
 

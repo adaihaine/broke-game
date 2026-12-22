@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, reduceGame, normalizeGame, actor, wealth } from '../online-engine.js';
+import { createGame, reduceGame, normalizeGame, gameForFirestore, actor, wealth } from '../online-engine.js';
 const room = { host: 'zHost', players: { zHost: { name: 'Hôte' }, aGuest: { name: 'Invité' } }, goal: 3000, duration: 0 };
 const fresh = () => createGame(room, 1000);
 let sequence = 0;
@@ -390,4 +390,22 @@ test('New York base rents follow board order: 100, 110, 120; complete family kee
   for(const id of [25,26,27])s.properties[id].owner=1;
   next=act(s,'roll');assert.equal(next.players[0].cash,1500-full);assert.equal(next.players[1].cash,1500+full);
  }
+});
+
+
+test('Japan reroll survives legacy Firestore phase validation and reconnect without changing the saved die',()=>{
+  const s=ownFamily(at(0),[17,18]);
+  const decision=act(s,'roll',{},0.7);
+  const wire=gameForFirestore(decision);
+  assert.equal(wire.phase,'roll');
+  assert.equal(wire.pending.type,wire.phase);
+  assert.equal(wire.pending.actor,s.current);
+  assert.equal(wire.lastActionId,decision.lastActionId);
+  assert.equal(wire.roll,decision.roll);
+  const resumed=normalizeGame(JSON.parse(JSON.stringify(wire)),room);
+  assert.deepEqual(resumed,decision);
+  assert.throws(()=>act(resumed,'roll'),/ne correspond plus/);
+  assert.throws(()=>act(resumed,'reroll',{},0,'zHost'),/attente/);
+  assert.equal(act(resumed,'keep-roll').roll,decision.roll);
+  assert.equal(act(resumed,'reroll',{},0.2).players[0].rerollUsed,true);
 });
