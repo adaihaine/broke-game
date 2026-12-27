@@ -448,7 +448,10 @@ function renderPawns(stepMs=0){
   const others=ids.filter(i=>i!==movingPlayer);
   ids.forEach((i,slot)=>{
    live.add(String(i));let el=board.querySelector('.pawn-marker[data-player-token="'+i+'"]');
-   const oldPos=el?.dataset.position,from=el&&oldPos!==String(pos)&&i===movingPlayer&&stepMs>0?el.getBoundingClientRect():null;
+   const oldPos=el?.dataset.position,changed=oldPos!==undefined&&oldPos!==String(pos);
+   const from=changed&&i===movingPlayer&&stepMs>0?board.querySelector('[data-cell-index="'+oldPos+'"]')?.getBoundingClientRect():null;
+   // Anchor every hop to the previous tile, not an interrupted animation.
+   if(el&&(changed||i!==movingPlayer)){el._pawnAnimation?.cancel();el._pawnAnimation=null;}
    if(!el){el=document.createElement('span');el.className='pawn-marker';el.dataset.playerToken=String(i);el.setAttribute('aria-hidden','true');const face=document.createElement('span');face.className='pawn-face';el.append(face);board.append(el)}
    const moving=i===movingPlayer;
    el.classList.toggle('is-moving',moving);
@@ -456,9 +459,9 @@ function renderPawns(stepMs=0){
    el.dataset.slot=String(hasMover&&!moving?others.indexOf(i):slot);
    el.dataset.position=String(pos);el.style.setProperty('--pawn-row',row);el.style.setProperty('--pawn-col',col);el.style.setProperty('--pawn-color',colors[i]);el.style.setProperty('--pawn-delay',(-i*.37)+'s');
    if(from&&el.animate&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-    el.getAnimations?.().forEach(a=>a.cancel());
+    el._pawnAnimation?.cancel();
     const to=el.getBoundingClientRect(),dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;
-    if(to.width>0&&from.width>0)el.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'translate('+dx*.45+'px,'+(dy*.45-2)+'px)',offset:.55},{transform:'translate(0,0)'}],{duration:Math.max(60,stepMs-25),easing:'ease-in-out'});
+    if(to.width>0&&from.width>0)el._pawnAnimation=el.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'translate('+dx*.45+'px,'+(dy*.45-2)+'px)',offset:.55},{transform:'translate(0,0)'}],{duration:Math.max(50,Math.min(stepMs*.72,stepMs-25)),easing:'ease-in-out'});
    }
   });
  }
@@ -844,9 +847,9 @@ function showHomeMode(settings=false){
 }
 $('select-local').onclick=()=>{location.href='index.html?v=20261217-23&mode=local';};
 $('home-back').onclick=()=>{showHomeMode(false);$('select-local').focus();};
-$('select-online').onclick=()=>{location.href='salon.html?v=20261227-2';};
+$('select-online').onclick=()=>{location.href='salon.html?v=20261227-3';};
 
-function reset(){$('victory-goal').hidden=true;if(onlineMode){location.href='salon.html?v=20261227-2';return}document.getElementById('victory-overlay')?.remove();document.querySelectorAll('.turbo-celebration,.immunity-celebration,.case-feedback').forEach(el=>el.remove());cashEffects.clear();gameOver=false;clearInterval(timerId);deadline=0;extraTurn=false;clearStep();clearDice();endDealPeek();loot=0;$('setup').classList.remove('hidden');$('game').classList.add('hidden');showHomeMode(false);close()}
+function reset(){$('victory-goal').hidden=true;if(onlineMode){location.href='salon.html?v=20261227-3';return}document.getElementById('victory-overlay')?.remove();document.querySelectorAll('.turbo-celebration,.immunity-celebration,.case-feedback').forEach(el=>el.remove());cashEffects.clear();gameOver=false;clearInterval(timerId);deadline=0;extraTurn=false;clearStep();clearDice();endDealPeek();loot=0;$('setup').classList.remove('hidden');$('game').classList.add('hidden');showHomeMode(false);close()}
 function showExitDialog(onConfirm,options={}){
  let dialog=document.getElementById('exit-confirm-dialog');
  if(!dialog){
